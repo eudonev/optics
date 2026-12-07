@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Interactive Optics Widgets | eudonev.github.io/optics</title>
+  <meta name="description" content="Self-contained interactive HTML/JavaScript simulations and tutorials in spectroscopy, diffraction, Gaussian laser beams, and polarization colorimetry.">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpolygon points='16,4 28,26 4,26' fill='none' stroke='%232563eb' stroke-width='2.5' stroke-linejoin='round'/%3E%3Cline x1='2' y1='17' x2='11' y2='15' stroke='%2364748b' stroke-width='2'/%3E%3Cline x1='21' y1='15' x2='30' y2='13' stroke='%23ef4444' stroke-width='1.8'/%3E%3Cline x1='21' y1='16.5' x2='30' y2='17' stroke='%2310b981' stroke-width='1.8'/%3E%3Cline x1='21' y1='18' x2='30' y2='21' stroke='%233b82f6' stroke-width='1.8'/%3E%3C/svg%3E">
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-hover: #ffffff;
+      --border: #e2e8f0;
+      --border-hover: #94a3b8;
+      --text: #0f172a;
+      --text-muted: #475569;
+      --text-subtle: #64748b;
+      --accent: #2563eb;
+      --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
+      --shadow-hover: 0 8px 20px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
+
+      /* Default badge fallback */
+      --badge-bg: #f1f5f9;
+      --badge-text: #334155;
+    }
+
+    @media (prefers-color-scheme: dark) {
+      :root {
+        --bg: #0b1120;
+        --surface: #111827;
+        --surface-hover: #162033;
+        --border: #1e293b;
+        --border-hover: #475569;
+        --text: #f1f5f9;
+        --text-muted: #94a3b8;
+        --text-subtle: #64748b;
+        --accent: #60a5fa;
+        --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
+        --shadow-hover: 0 10px 24px -4px rgba(0, 0, 0, 0.45);
+
+        --badge-bg: #1e293b;
+        --badge-text: #cbd5e1;
+      }
+    }
+
+    /* Topic badge palettes (light & dark) */
+    [data-topic="spectroscopy"] { --badge-bg: #ede9fe; --badge-text: #5b21b6; }
+    [data-topic="diffraction"]  { --badge-bg: #e0f2fe; --badge-text: #0369a1; }
+    [data-topic="gaussian"]     { --badge-bg: #dcfce7; --badge-text: #166534; }
+    [data-topic="polarization"] { --badge-bg: #fef3c7; --badge-text: #92400e; }
+
+    @media (prefers-color-scheme: dark) {
+      [data-topic="spectroscopy"] { --badge-bg: rgba(139, 92, 246, 0.16); --badge-text: #c4b5fd; }
+      [data-topic="diffraction"]  { --badge-bg: rgba(14, 165, 233, 0.16); --badge-text: #7dd3fc; }
+      [data-topic="gaussian"]     { --badge-bg: rgba(34, 197, 94, 0.15);  --badge-text: #86efac; }
+      [data-topic="polarization"] { --badge-bg: rgba(245, 158, 11, 0.16); --badge-text: #fcd34d; }
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-color: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Subtle visible-spectrum top bar */
+    .spectrum-bar {
+      height: 3px;
+      width: 100%;
+      background: linear-gradient(
+        90deg,
+        #6d28d9 0%,
+        #2563eb 22%,
+        #0891b2 40%,
+        #16a34a 58%,
+        #eab308 74%,
+        #ea580c 88%,
+        #dc2626 100%
+      );
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 2.5rem;
+      flex: 1;
+    }
+
+    header {
+      margin-bottom: 2.5rem;
+    }
+
+    .repo-path {
+      display: inline-block;
+      font-family: ui-monospace, "Cascadia Code", "SFMono-Regular", Menlo, Consolas, monospace;
+      font-size: 0.82rem;
+      color: var(--text-subtle);
+      letter-spacing: 0.02em;
+      margin-bottom: 0.5rem;
+    }
+
+    h1 {
+      margin: 0 0 0.6rem;
+      font-size: clamp(1.65rem, 3vw, 2.15rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+
+    .subtitle {
+      margin: 0;
+      max-width: 65ch;
+      font-size: 1rem;
+      color: var(--text-muted);
+    }
+
+    .widget-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 1.25rem;
+    }
+
+    .card {
+      display: flex;
+      flex-direction: column;
+      padding: 1.35rem 1.4rem;
+      background-color: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      box-shadow: var(--shadow-sm);
+      text-decoration: none;
+      color: inherit;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
+    }
+
+    .card:hover,
+    .card:focus-visible {
+      background-color: var(--surface-hover);
+      border-color: var(--border-hover);
+      box-shadow: var(--shadow-hover);
+      transform: translateY(-2px);
+      outline: none;
+    }
+
+    .card:focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    .badge {
+      align-self: flex-start;
+      padding: 0.2rem 0.55rem;
+      border-radius: 999px;
+      background-color: var(--badge-bg);
+      color: var(--badge-text);
+      font-size: 0.74rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      margin-bottom: 0.85rem;
+    }
+
+    .card h2 {
+      margin: 0 0 0.5rem;
+      font-size: 1.08rem;
+      font-weight: 600;
+      line-height: 1.35;
+      color: var(--text);
+    }
+
+    .card p {
+      margin: 0 0 1.15rem;
+      font-size: 0.9rem;
+      line-height: 1.55;
+      color: var(--text-muted);
+      flex-grow: 1;
+    }
+
+    .card-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+    }
+
+    .arrow {
+      display: inline-block;
+      transition: transform 0.16s ease;
+    }
+
+    .card:hover .arrow,
+    .card:focus-visible .arrow {
+      transform: translateX(3px);
+    }
+
+    footer {
+      width: 100%;
+      max-width: 1040px;
+      margin: 0 auto;
+      padding: 1.25rem 1.5rem 2rem;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 0.5rem 1.5rem;
+      font-size: 0.82rem;
+      color: var(--text-subtle);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .card,
+      .arrow {
+        transition: none;
+      }
+      .card:hover,
+      .card:focus-visible {
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="spectrum-bar" aria-hidden="true"></div>
+
+  <main class="container">
+    <header>
+      <div class="repo-path">eudonev.github.io / optics</div>
+      <h1>Interactive Optics Widgets</h1>
+      <p class="subtitle">
+        Self-contained browser simulations and tutorials covering optical instrumentation, diffraction, Gaussian laser beam propagation, and polarization colorimetry.
+      </p>
+    </header>
+
+    <div class="widget-grid">
+      <a class="card" href="Czerny-Turner_Monochromator-Spectrograph.html" data-topic="spectroscopy">
+        <span class="badge">Spectroscopy</span>
+        <h2>Czerny&ndash;Turner Monochromator &amp; Spectrograph</h2>
+        <p>Ray-tracing geometry, grating dispersion, mirror collimation, and spectral resolution in Czerny&ndash;Turner optical configurations.</p>
+        <span class="card-link">Open widget <span class="arrow" aria-hidden="true">&rarr;</span></span>
+      </a>
+
+      <a class="card" href="Fraunhofer-diffraction_Slits_Circular-apertures.html" data-topic="diffraction">
+        <span class="badge">Diffraction</span>
+        <h2>Fraunhofer Diffraction: Slits &amp; Circular Apertures</h2>
+        <p>Far-field 1D irradiance profiles and 2D diffraction patterns for single, double, and multiple slits and circular apertures.</p>
+        <span class="card-link">Open widget <span class="arrow" aria-hidden="true">&rarr;</span></span>
+      </a>
+
+      <a class="card" href="Gaussian-beam_Parameters_Propagation.html" data-topic="gaussian">
+        <span class="badge">Gaussian Beams</span>
+        <h2>Gaussian Beam Parameters &amp; Propagation</h2>
+        <p>Beam waist, Rayleigh range, wavefront curvature, far-field divergence, and axial propagation of fundamental TEM<sub>00</sub> beams.</p>
+        <span class="card-link">Open widget <span class="arrow" aria-hidden="true">&rarr;</span></span>
+      </a>
+
+      <a class="card" href="Gaussian-beam_Razor-blade-profiling.html" data-topic="gaussian">
+        <span class="badge">Gaussian Beams</span>
+        <h2>Gaussian Beam Razor-Blade Profiling</h2>
+        <p>Transverse knife-edge occlusion, error-function power transmission curves, and derivative beam-radius characterization.</p>
+        <span class="card-link">Open widget <span class="arrow" aria-hidden="true">&rarr;</span></span>
+      </a>
+
+      <a class="card" href="Gaussian-beam_Spatial-filtering.html" data-topic="gaussian">
+        <span class="badge">Gaussian Beams</span>
+        <h2>Gaussian Beam Spatial Filtering</h2>
+        <p>Fourier-plane lens focusing, pinhole aperture selection, and transverse profile cleanup of perturbed laser beams.</p>
+        <span class="card-link">Open widget <span class="arrow" aria-hidden="true">&rarr;</span></span>
+      </a>
+
+      <a class="card" href="Polarization-Colors_Tutorial_Spectrum-to-sRGB.html" data-topic="polarization">
+        <span class="badge">Polarization &amp; Color</span>
+        <h2>Polarization Colors &amp; Spectrum-to-sRGB Tutorial</h2>
+        <p>Birefringent interference spectra, CIE XYZ tristimulus integration, and linear/gamma-encoded sRGB color rendering.</p>
+        <span class="card-link">Open widget <span class="arrow" aria-hidden="true">&rarr;</span></span>
+      </a>
+
+      <!--
+      TEMPLATE FOR ADDITIONAL WIDGETS
+      Supported data-topic presets: "spectroscopy" | "diffraction" | "gaussian" | "polarization"
+      (Omitting data-topic or using a custom name automatically falls back to neutral slate styling.)
+
+      <a class="card" href="New-Widget-Filename.html" data-topic="geometrical">
+        <span class="badge">Geometrical Optics</span>
+        <h2>Widget Title</h2>
+        <p>Concise one-sentence technical description of the physical model and interactive controls.</p>
+        <span class="card-link">Open widget <span class="arrow" aria-hidden="true">&rarr;</span></span>
+      </a>
+      -->
+    </div>
+  </main>
+
+  <footer>
+    <span>eudonev.github.io/optics</span>
+    <span>Self-contained HTML5 / JavaScript simulations</span>
+  </footer>
+</body>
+</html>
