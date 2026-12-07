@@ -1,0 +1,2917 @@
+<!DOCTYPE html>
+<html lang="en">
+    <!-- Topic: Fraunhofer Diffraction Simulator: PASCO OS-8442 Apertures & HEXA-Beam Laser -->
+    <!-- Author: E. U. Donev -->
+    <!-- AI Assistance: Gemini (Large Language Model) -->
+    <!-- Version: 5.0 -->
+    <!-- Date: 2026-11-25 -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fraunhofer Diffraction &amp; Interference Simulator</title>
+    <style>
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #2980b9;
+            --accent-dark: #1f6391;
+            --bg: #f8f9fa;
+            --panel-bg: #ffffff;
+            --border: #dce3ec;
+            --text-main: #2c3e50;
+            --text-muted: #5d6d7e;
+            --code-bg: #f1f5f9;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1440px;
+            margin: 0 auto;
+        }
+        header {
+            margin-bottom: 20px;
+            border-bottom: 3px solid var(--accent);
+            padding-bottom: 10px;
+        }
+        h1 {
+            color: var(--primary);
+            margin: 0 0 6px 0;
+            font-size: 1.75em;
+        }
+        .subtitle {
+            color: var(--text-muted);
+            font-size: 0.95em;
+            margin: 0;
+        }
+        h2, h3 {
+            color: var(--primary);
+            border-bottom: 2px solid var(--accent);
+            padding-bottom: 5px;
+        }
+        .simulator-grid {
+            display: grid;
+            grid-template-columns: 400px 1fr;
+            gap: 22px;
+            margin-bottom: 26px;
+            align-items: start;
+        }
+        @media (max-width: 1120px) {
+            .simulator-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        /* ==================== CONTROL PANEL STYLES ==================== */
+        .control-panel {
+            background: var(--panel-bg);
+            padding: 18px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+        }
+        .control-panel h3 {
+            margin-top: 0;
+            margin-bottom: 12px;
+            font-size: 1.04em;
+        }
+        .control-group {
+            margin-bottom: 14px;
+            transition: opacity 0.15s ease;
+        }
+        .control-group.disabled-group {
+            opacity: 0.45;
+            pointer-events: none;
+        }
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 0.88em;
+        }
+        .label-row label {
+            cursor: help;
+            border-bottom: 1px dotted #95a5a6;
+        }
+        .num-input {
+            width: 82px;
+            text-align: right;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 3px 6px;
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 0.94em;
+            color: var(--accent-dark);
+            font-weight: bold;
+            background: #ffffff;
+        }
+        .num-input:focus,
+        select:focus {
+            outline: 2px solid rgba(41, 128, 185, 0.35);
+            border-color: var(--accent);
+        }
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            margin: 2px 0;
+            accent-color: var(--accent);
+        }
+        select {
+            width: 100%;
+            cursor: pointer;
+            padding: 6px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            font-family: inherit;
+            font-size: 0.89em;
+            background-color: #ffffff;
+            color: var(--primary);
+            font-weight: 500;
+        }
+        .preset-section-label {
+            font-size: 0.76em;
+            color: var(--text-muted);
+            font-weight: 600;
+            margin: 6px 0 4px 0;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .preset-buttons {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 5px;
+            margin-top: 4px;
+        }
+        .preset-buttons.cols-2 {
+            grid-template-columns: repeat(2, 1fr);
+        }
+        .preset-buttons.cols-7 {
+            grid-template-columns: repeat(7, 1fr);
+        }
+        .preset-btn {
+            background: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 5px 4px;
+            font-size: 0.77em;
+            cursor: pointer;
+            font-weight: 600;
+            color: var(--primary);
+            transition: all 0.15s ease;
+            text-align: center;
+            font-family: inherit;
+        }
+        .preset-btn:hover {
+            background: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent);
+        }
+        .preset-btn.active {
+            background: var(--accent);
+            color: #ffffff;
+            border-color: var(--accent-dark);
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.2);
+        }
+        .checkbox-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            margin-top: 10px;
+            padding: 10px;
+            background: var(--code-bg);
+            border-radius: 6px;
+            border: 1px solid var(--border);
+            font-size: 0.84em;
+        }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            transition: opacity 0.15s ease;
+        }
+        .checkbox-row.disabled-row {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+        .checkbox-row input[type="checkbox"] {
+            cursor: pointer;
+            margin: 0;
+            accent-color: var(--accent);
+        }
+        .checkbox-row.disabled-row input[type="checkbox"] {
+            cursor: not-allowed;
+        }
+        .warning-banner {
+            display: none;
+            background: #fff3cd;
+            color: #856404;
+            border: 1px solid #ffeeba;
+            border-radius: 4px;
+            padding: 6px 10px;
+            font-size: 0.79em;
+            margin-top: 6px;
+            font-weight: 600;
+        }
+
+        /* ==================== DIAGNOSTICS METRICS BOX ==================== */
+        .metrics-box {
+            background: var(--code-bg);
+            padding: 12px 14px;
+            border-radius: 6px;
+            margin-top: 14px;
+            font-size: 0.84em;
+            border: 1px solid var(--border);
+        }
+        .metrics-box h4 {
+            margin: 0 0 8px 0;
+            font-size: 0.92em;
+            color: var(--primary);
+            border-bottom: 1px solid var(--border);
+            padding-bottom: 4px;
+        }
+        .metric-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            margin-bottom: 5px;
+            cursor: help;
+        }
+        .metric-row:last-child {
+            margin-bottom: 0;
+        }
+        .metric-label {
+            color: var(--secondary);
+            border-bottom: 1px dotted #b0bec5;
+        }
+        .metric-val {
+            font-family: Consolas, 'Courier New', monospace;
+            color: var(--accent-dark);
+            font-weight: bold;
+            text-align: right;
+        }
+
+        /* ==================== VISUALIZATION PANEL STYLES ==================== */
+        .visualization-panel {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 20px;
+        }
+        .canvas-container {
+            background: var(--panel-bg);
+            padding: 16px;
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+        .canvas-header {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 8px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .canvas-header h3 {
+            margin: 0;
+            font-size: 1.04em;
+            border-bottom: none;
+            color: var(--secondary);
+            padding: 0;
+        }
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .cursor-badge {
+            font-family: Consolas, 'Courier New', monospace;
+            font-size: 0.81em;
+            background: var(--code-bg);
+            color: var(--primary);
+            padding: 3px 8px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+        }
+        .btn-reset-zoom {
+            display: none;
+            background: var(--accent);
+            color: #ffffff;
+            border: 1px solid var(--accent-dark);
+            border-radius: 4px;
+            padding: 3px 9px;
+            font-size: 0.78em;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: inherit;
+            transition: background 0.15s ease;
+        }
+        .btn-reset-zoom:hover {
+            background: var(--accent-dark);
+        }
+        canvas {
+            background: #ffffff;
+            border-radius: 4px;
+            max-width: 100%;
+            height: auto;
+            border: 1px solid var(--border);
+            cursor: crosshair;
+            user-select: none;
+        }
+        canvas.render-2d {
+            background: #06070a;
+        }
+        figcaption {
+            margin-top: 10px;
+            font-size: 0.84em;
+            color: var(--text-muted);
+            text-align: center;
+            font-style: italic;
+            padding: 0 10px;
+        }
+
+        /* ==================== COLLAPSIBLE ACCORDION SECTIONS ==================== */
+        details.theory-appendix {
+            background: var(--panel-bg);
+            border-radius: 8px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+            margin-top: 20px;
+            overflow: hidden;
+        }
+        details.theory-appendix > summary {
+            list-style: none;
+            cursor: pointer;
+            padding: 16px 26px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: #ffffff;
+            transition: background-color 0.15s ease;
+            user-select: none;
+        }
+        details.theory-appendix > summary::-webkit-details-marker {
+            display: none;
+        }
+        details.theory-appendix > summary:hover {
+            background: var(--code-bg);
+        }
+        details.theory-appendix > summary h2 {
+            margin: 0;
+            padding: 0;
+            border-bottom: none;
+            font-size: 1.25em;
+            color: var(--primary);
+        }
+        details.theory-appendix > summary::after {
+            content: '\25B8';
+            font-size: 1.25em;
+            color: var(--accent);
+            transition: transform 0.2s ease;
+            margin-left: 12px;
+            flex-shrink: 0;
+        }
+        details.theory-appendix[open] > summary {
+            border-bottom: 2px solid var(--accent);
+            background: var(--code-bg);
+        }
+        details.theory-appendix[open] > summary::after {
+            transform: rotate(90deg);
+        }
+        .appendix-body {
+            padding: 24px 32px 30px 32px;
+        }
+        .appendix-body h3 {
+            margin-top: 26px;
+            font-size: 1.14em;
+        }
+        .appendix-body h3:first-child {
+            margin-top: 4px;
+        }
+
+        /* ==================== GUIDED EXPLORATIONS CARDS ==================== */
+        .exploration-intro {
+            margin-top: 0;
+            margin-bottom: 16px;
+            color: var(--secondary);
+            font-size: 0.94em;
+        }
+        .exploration-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+            gap: 18px;
+        }
+        @media (max-width: 600px) {
+            .exploration-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .exploration-card {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            border-radius: 6px;
+            padding: 14px 16px;
+            font-size: 0.9em;
+        }
+        .exploration-card h3 {
+            margin: 0 0 8px 0;
+            padding-bottom: 4px;
+            border-bottom: 1px solid var(--border);
+            font-size: 1.0em;
+            color: var(--primary);
+        }
+        .exploration-card p {
+            margin: 6px 0;
+            line-height: 1.52;
+        }
+        .exploration-card p:last-child {
+            margin-bottom: 0;
+        }
+
+        /* ==================== EQUATION & TABLE TYPOGRAPHY ==================== */
+        .equation {
+            background: var(--code-bg);
+            padding: 14px 18px;
+            border-left: 4px solid var(--accent);
+            border-radius: 4px;
+            font-family: 'Cambria Math', 'Times New Roman', serif;
+            font-size: 1.12em;
+            text-align: center;
+            overflow-x: auto;
+            margin: 14px 0;
+        }
+        .equation.has-ub {
+            padding-bottom: 34px;
+        }
+        .math-inline {
+            font-family: 'Cambria Math', 'Times New Roman', serif;
+        }
+        .frac {
+            display: inline-flex;
+            flex-direction: column;
+            vertical-align: middle;
+            text-align: center;
+            padding: 0 3px;
+        }
+        .frac > .num {
+            border-bottom: 1.2px solid #2c3e50;
+            padding: 0 4px 1px 4px;
+            line-height: 1.15;
+        }
+        .frac > .den {
+            padding: 1px 4px 0 4px;
+            line-height: 1.15;
+        }
+        .tall-bkt {
+            display: inline-block;
+            font-size: 1.65em;
+            font-weight: 300;
+            vertical-align: middle;
+            line-height: 1;
+            margin: 0 1px;
+        }
+        .bkt-sup {
+            display: inline-block;
+            font-size: 0.78em;
+            vertical-align: middle;
+            position: relative;
+            top: -0.75em;
+            margin-left: 1px;
+        }
+        .ub-group {
+            display: inline-block;
+            position: relative;
+            vertical-align: middle;
+            border-bottom: 2px solid var(--accent);
+            border-bottom-left-radius: 6px;
+            border-bottom-right-radius: 6px;
+            padding: 0 6px 4px 6px;
+            margin: 0 3px;
+        }
+        .ub-label {
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            margin-top: 4px;
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            font-size: 0.72em;
+            font-weight: 600;
+            font-style: normal;
+            color: var(--accent-dark);
+            white-space: nowrap;
+        }
+        table.notation-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 15px 0;
+            font-size: 0.9em;
+        }
+        table.notation-table th,
+        table.notation-table td {
+            border: 1px solid var(--border);
+            padding: 8px 12px;
+            text-align: left;
+        }
+        table.notation-table th {
+            background: var(--code-bg);
+            color: var(--primary);
+            font-weight: 600;
+        }
+        .footer-credit {
+            margin-top: 26px;
+            padding-top: 12px;
+            border-top: 1px solid var(--border);
+            text-align: center;
+            font-size: 0.82em;
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Fraunhofer Diffraction &amp; Interference Simulator</h1>
+        <p class="subtitle">Companion Metrology Tool for the PASCO Diffraction System (OS-8442 / OS-8534A) &amp; Photonics Technologies HEXA-Beam Laser</p>
+    </header>
+
+    <div class="simulator-grid">
+        <!-- ==================== LEFT: INTERACTIVE CONTROL PANEL ==================== -->
+        <div class="control-panel">
+            <h3>1. Aperture Configuration</h3>
+
+            <div class="control-group" title="Select the far-field aperture geometry: 1D Single Slit, 1D Double Slits, 1D Multiple-Slit Grating (N = 1 to 7), or 2D Circular Pinhole (Airy Pattern).">
+                <div class="label-row">
+                    <label for="aperture-type">Aperture Geometry</label>
+                </div>
+                <select id="aperture-type" title="Switch aperture transmission geometry and load matching PASCO OS-8442 hardware presets.">
+                    <option value="single">Single Slit (1D Rectangular Aperture)</option>
+                    <option value="double" selected>Double Slits (1D Rectangular Slit Pair)</option>
+                    <option value="multi">Multiple Slits (Grating Array, N = 1 to 7)</option>
+                    <option value="circular">Circular Aperture (2D Airy Disk &amp; Rings)</option>
+                </select>
+
+                <!-- Dynamic Hardware Presets Container -->
+                <div id="hardware-presets-container">
+                    <div class="preset-section-label" id="preset-group-title">Double-Slit Presets:</div>
+                    <div class="preset-buttons cols-2" id="aperture-presets">
+                        <!-- Populated dynamically by JS according to selected aperture geometry -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Slit Width a or Circular Diameter D -->
+            <div class="control-group" id="group-a" title="Physical width (a) of each individual rectangular slit, or diameter (D) of the circular pinhole aperture in millimeters. Governs the broad diffraction envelope.">
+                <div class="label-row">
+                    <label for="a-range" id="label-a">Slit Width (<i>a</i>) [mm]</label>
+                    <input type="number" id="a-num" min="0.010" max="1.000" step="0.005" value="0.040" class="num-input" title="Enter individual slit width a or pinhole diameter D in millimeters (0.010 to 1.000 mm).">
+                </div>
+                <input type="range" id="a-range" min="0.010" max="1.000" step="0.005" value="0.040" title="Slide to adjust slit width a or circular pinhole diameter D.">
+            </div>
+
+            <!-- Center-to-Center Slit Separation d -->
+            <div class="control-group" id="group-d" title="Center-to-center pitch (d) between adjacent slits in millimeters. Must satisfy d >= a + 0.005 mm to prevent physical overlap of adjacent slits. Governs interference fringe spacing.">
+                <div class="label-row">
+                    <label for="d-range">Slit Separation (<i>d</i>) [mm]</label>
+                    <input type="number" id="d-num" min="0.020" max="1.500" step="0.005" value="0.250" class="num-input" title="Enter center-to-center slit separation d in millimeters (0.020 to 1.500 mm).">
+                </div>
+                <input type="range" id="d-range" min="0.020" max="1.500" step="0.005" value="0.250" title="Slide to adjust center-to-center slit separation d.">
+                <div id="overlap-warning" class="warning-banner">Constraint enforced: Separation <i>d</i> must exceed slit width <i>a</i> (<i>d</i> &ge; <i>a</i> + 0.005 mm).</div>
+            </div>
+
+            <!-- Number of Slits N -->
+            <div class="control-group" id="group-n" style="display: none;" title="Number of equally spaced coherent slits (N = 1 to 7). Principal maxima sharpen as 1/N with peak irradiance scaling as N^2, separated by (N - 2) subsidiary maxima and (N - 1) secondary minima.">
+                <div class="label-row">
+                    <label for="n-range">Number of Slits (<i>N</i>)</label>
+                    <input type="number" id="n-num" min="1" max="7" step="1" value="4" class="num-input" title="Enter integer number of coherent slits N (1 to 7).">
+                </div>
+                <input type="range" id="n-range" min="1" max="7" step="1" value="4" title="Slide to adjust number of slits N.">
+                <div class="preset-buttons cols-7" style="margin-top: 6px;">
+                    <button type="button" class="preset-btn n-preset-btn" data-n="1" onclick="setSlitCount(1)" title="Single slit limit (N = 1; slit separation d is inactive).">N=1</button>
+                    <button type="button" class="preset-btn n-preset-btn" data-n="2" onclick="setSlitCount(2)" title="Two-slit Young's interference array (0 subsidiary maxima, 1 secondary minimum).">N=2</button>
+                    <button type="button" class="preset-btn n-preset-btn" data-n="3" onclick="setSlitCount(3)" title="Three-slit array (1 subsidiary maximum, 2 secondary minima per order).">N=3</button>
+                    <button type="button" class="preset-btn n-preset-btn active" data-n="4" onclick="setSlitCount(4)" title="Four-slit array (2 subsidiary maxima, 3 secondary minima per order).">N=4</button>
+                    <button type="button" class="preset-btn n-preset-btn" data-n="5" onclick="setSlitCount(5)" title="Five-slit PASCO wheel array (3 subsidiary maxima, 4 secondary minima per order).">N=5</button>
+                    <button type="button" class="preset-btn n-preset-btn" data-n="6" onclick="setSlitCount(6)" title="Six-slit grating array (4 subsidiary maxima, 5 secondary minima per order).">N=6</button>
+                    <button type="button" class="preset-btn n-preset-btn" data-n="7" onclick="setSlitCount(7)" title="Seven-slit Pedrotti/Hecht grating array (5 subsidiary maxima, 6 secondary minima per order).">N=7</button>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 18px;">2. Optical Bench, Laser &amp; Sensor</h3>
+
+            <!-- Wavelength lambda -->
+            <div class="control-group" title="Vacuum wavelength (lambda) of the monochromatic laser source in nanometers. Includes presets for the 6-channel Photonics Technologies HEXA-Beam laser and standard laboratory reference lines.">
+                <div class="label-row">
+                    <label for="lambda-range">Wavelength (<i>&lambda;</i>) [nm]</label>
+                    <input type="number" id="lambda-num" min="380.0" max="750.0" step="0.1" value="632.8" class="num-input" title="Enter laser vacuum wavelength in nanometers (380.0 to 750.0 nm).">
+                </div>
+                <input type="range" id="lambda-range" min="380.0" max="750.0" step="0.1" value="632.8" title="Slide to tune monochromatic source wavelength across the visible spectrum.">
+                <div class="preset-section-label">HEXA-Beam, PASCO &amp; Reference Lines:</div>
+                <div class="preset-buttons">
+                    <button type="button" class="preset-btn wl-preset-btn" data-wl="406.3" onclick="setWavelength(406.3)" title="HEXA-Beam Channel 1: Violet Diode (calibrated 406.3 nm, nominal 405 nm)">406.3 nm</button>
+                    <button type="button" class="preset-btn wl-preset-btn" data-wl="445.9" onclick="setWavelength(445.9)" title="HEXA-Beam Channel 2: Blue Diode (calibrated 445.9 nm, nominal 445 nm)">445.9 nm</button>
+                    <button type="button" class="preset-btn wl-preset-btn" data-wl="513.4" onclick="setWavelength(513.4)" title="HEXA-Beam Channel 3: Cyan-Green Diode (calibrated 513.4 nm, nominal 520 nm)">513.4 nm</button>
+                    <button type="button" class="preset-btn wl-preset-btn" data-wl="532.4" onclick="setWavelength(532.4)" title="HEXA-Beam Channel 4: DPSS Green Laser (calibrated 532.4 nm, nominal 532 nm)">532.4 nm</button>
+                    <button type="button" class="preset-btn wl-preset-btn active" data-wl="632.8" onclick="setWavelength(632.8)" title="Helium-Neon (HeNe) Gas Laser Metrological Standard (632.8 nm)">632.8 nm</button>
+                    <button type="button" class="preset-btn wl-preset-btn" data-wl="635.3" onclick="setWavelength(635.3)" title="HEXA-Beam Channel 5: Red-Orange Diode (calibrated 635.3 nm, nominal 635 nm)">635.3 nm</button>
+                    <button type="button" class="preset-btn wl-preset-btn" data-wl="650.0" onclick="setWavelength(650.0)" title="PASCO OS-8525A Red Diode Laser (nominal 650.0 nm)">650.0 nm</button>
+                    <button type="button" class="preset-btn wl-preset-btn" data-wl="679.8" onclick="setWavelength(679.8)" title="HEXA-Beam Channel 6: Deep-Red Diode (calibrated 679.8 nm, nominal 685 nm)">679.8 nm</button>
+                </div>
+            </div>
+
+            <!-- Screen Distance L -->
+            <div class="control-group" title="Axial distance (L) from the diffraction aperture wheel to the photodetector slit mask on the linear translation track, in meters.">
+                <div class="label-row">
+                    <label for="l-range">Aperture-to-Screen (<i>L</i>) [m]</label>
+                    <input type="number" id="l-num" min="0.20" max="2.50" step="0.01" value="1.00" class="num-input" title="Enter aperture-to-detector distance L in meters (0.20 to 2.50 m).">
+                </div>
+                <input type="range" id="l-range" min="0.20" max="2.50" step="0.01" value="1.00" title="Slide to adjust optical bench distance L.">
+                <div class="preset-buttons">
+                    <button type="button" class="preset-btn l-preset-btn" data-l="0.50" onclick="setDistance(0.50)" title="Compact 0.50 m bench distance.">0.50 m</button>
+                    <button type="button" class="preset-btn l-preset-btn" data-l="0.80" onclick="setDistance(0.80)" title="Standard 0.80 m distance on a 1.0 m PASCO optics track.">0.80 m</button>
+                    <button type="button" class="preset-btn l-preset-btn active" data-l="1.00" onclick="setDistance(1.00)" title="Standard 1.00 m distance on a 1.2 m PASCO optics track.">1.00 m</button>
+                    <button type="button" class="preset-btn l-preset-btn" data-l="1.50" onclick="setDistance(1.50)" title="Extended 1.50 m optical bench distance.">1.50 m</button>
+                </div>
+            </div>
+
+            <!-- Screen Coordinate Span -->
+            <div class="control-group" title="Full symmetric half-width (y_max) of the lateral observation window across the photodetector translation track, in millimeters. You can also click-drag or scroll on Figure 2 to zoom into any sub-window.">
+                <div class="label-row">
+                    <label for="span-range">Lateral Screen Span (&plusmn;<i>y</i><sub>max</sub>) [mm]</label>
+                    <input type="number" id="span-num" min="5" max="50" step="1" value="20" class="num-input" title="Enter symmetric half-span y_max in millimeters (5 to 50 mm).">
+                </div>
+                <input type="range" id="span-range" min="5" max="50" step="1" value="20" title="Slide to adjust full lateral screen span (resets any local zoom sub-window).">
+            </div>
+
+            <!-- Finite Detector Slit Width w_det -->
+            <div class="control-group" title="Physical width (w_det) of the slit mask placed in front of the scanning photodiode (e.g., PASCO OS-8534A Aperture Bracket). Convolves I(y) over [y - w_det/2, y + w_det/2]; set to 0.00 mm for an ideal point sensor.">
+                <div class="label-row">
+                    <label for="wdet-range">Detector Slit Width (<i>w</i><sub>det</sub>) [mm]</label>
+                    <input type="number" id="wdet-num" min="0.00" max="1.50" step="0.01" value="0.00" class="num-input" title="Enter finite detector slit mask width in millimeters (0.00 = ideal point detector; up to 1.50 mm).">
+                </div>
+                <input type="range" id="wdet-range" min="0.00" max="1.50" step="0.01" value="0.00" title="Slide to simulate spatial integration (boxcar convolution) across a finite photodiode slit mask.">
+                <div class="preset-section-label">PASCO OS-8534A Sensor Mask Presets [mm]:</div>
+                <div class="preset-buttons cols-7">
+                    <button type="button" class="preset-btn wdet-preset-btn active" data-wdet="0.00" onclick="setDetectorSlit(0.00)" title="Ideal point photodetector (w_det = 0.00 mm; zero spatial convolution blurring).">Ideal</button>
+                    <button type="button" class="preset-btn wdet-preset-btn" data-wdet="0.10" onclick="setDetectorSlit(0.10)" title="PASCO OS-8534A Mask Position 1: 0.10 mm finest resolution slit.">0.1</button>
+                    <button type="button" class="preset-btn wdet-preset-btn" data-wdet="0.20" onclick="setDetectorSlit(0.20)" title="PASCO OS-8534A Mask Position 2: 0.20 mm high-resolution slit.">0.2</button>
+                    <button type="button" class="preset-btn wdet-preset-btn" data-wdet="0.30" onclick="setDetectorSlit(0.30)" title="PASCO OS-8534A Mask Position 3: 0.30 mm medium-narrow slit.">0.3</button>
+                    <button type="button" class="preset-btn wdet-preset-btn" data-wdet="0.50" onclick="setDetectorSlit(0.50)" title="PASCO OS-8534A Mask Position 4: 0.50 mm general-purpose slit.">0.5</button>
+                    <button type="button" class="preset-btn wdet-preset-btn" data-wdet="1.00" onclick="setDetectorSlit(1.00)" title="PASCO OS-8534A Mask Position 5: 1.00 mm wide high-flux slit (washes out fine fringes).">1.0</button>
+                    <button type="button" class="preset-btn wdet-preset-btn" data-wdet="1.50" onclick="setDetectorSlit(1.50)" title="PASCO OS-8534A Mask Position 6: 1.50 mm widest slit (strong convolution blurring and potential contrast inversion).">1.5</button>
+                </div>
+            </div>
+
+            <h3 style="margin-top: 18px;">3. Radiometric Scaling &amp; Overlays</h3>
+
+            <!-- Normalization Mode -->
+            <div class="control-group" title="Choose vertical axis normalization: Peak-Normalized I(y)/I(0) in [0, 1], Coherent N^2 auto-scaled I(y)/I_0 with an I/I_0 = 1 reference line, or Fixed Grating Scale (Max = 49) to observe visual N^2 peak growth as N steps from 1 to 7.">
+                <div class="label-row">
+                    <label for="norm-mode">Vertical Scaling Convention</label>
+                </div>
+                <select id="norm-mode" title="Select vertical irradiance normalization convention for Figure 2.">
+                    <option value="peak" selected>Peak-Normalized: I(y) / I(0) (Max = 1.0)</option>
+                    <option value="coherent">Coherent N&sup2; Scaling: I(y) / I&#8320; (Auto Max = N&sup2;)</option>
+                    <option value="grating49">Fixed Grating Scale: I(y) / I&#8320; (Fixed Max = 49)</option>
+                </select>
+            </div>
+
+            <!-- Display Gain (Zoom into secondary lobes) -->
+            <div class="control-group" title="Linear amplification factor (0.2x to 100x) applied to both plots, simulating photodetector transimpedance gain switching to inspect faint secondary maxima, missing orders, and outer Airy rings.">
+                <div class="label-row">
+                    <label for="gain-range">Detector Amplification Gain</label>
+                    <input type="number" id="gain-num" min="0.2" max="100.0" step="0.2" value="1.0" class="num-input" title="Enter linear detector amplification gain (0.2 to 100.0).">
+                </div>
+                <input type="range" id="gain-range" min="0.2" max="100.0" step="0.2" value="1.0" title="Slide to amplify vertical display gain up to 100x.">
+                <div class="preset-buttons">
+                    <button type="button" class="preset-btn gain-preset-btn active" data-gain="1.0" onclick="setGain(1.0)" title="Unity gain (1.0x): full central peak visible without clipping.">1&times;</button>
+                    <button type="button" class="preset-btn gain-preset-btn" data-gain="5.0" onclick="setGain(5.0)" title="5x gain: highlights multi-slit subsidiary maxima.">5&times;</button>
+                    <button type="button" class="preset-btn gain-preset-btn" data-gain="20.0" onclick="setGain(20.0)" title="20x gain: resolves single-slit secondary lobes (4.7%, 1.6%) and 1st Airy ring (1.75%).">20&times;</button>
+                    <button type="button" class="preset-btn gain-preset-btn" data-gain="100.0" onclick="setGain(100.0)" title="100x high-sensitivity gain: reveals 2nd/3rd Airy rings (0.42%, 0.16%) and suppressed p = +/-6 fringes (0.17%).">100&times;</button>
+                </div>
+            </div>
+
+            <!-- 2D Perceptual Gamma -->
+            <div class="control-group" title="Nonlinear power-law exponent (I_pixel = I^gamma) applied to Figure 1 to compress optical dynamic range and render faint higher-order lobes/rings visible on an sRGB monitor.">
+                <div class="label-row">
+                    <label for="gamma-range">2D Screen Gamma (<i>&gamma;</i><sub>disp</sub>)</label>
+                    <input type="number" id="gamma-num" min="0.20" max="1.00" step="0.05" value="0.45" class="num-input" title="Enter 2D display gamma exponent (0.20 compressed dynamic range to 1.00 linear radiometric).">
+                </div>
+                <input type="range" id="gamma-range" min="0.20" max="1.00" step="0.05" value="0.45" title="Slide to adjust 2D screen perceptual gamma compression.">
+            </div>
+
+            <!-- Pedagogical Overlays -->
+            <div class="checkbox-group" title="Toggle analytical decomposition curves, diffraction zero markers, and the real-space aperture geometry inset.">
+                <label class="checkbox-row" id="row-show-envelope" title="Superimpose the dashed single-slit diffraction envelope sinc^2(alpha) governing the amplitude modulation of multi-slit interference peaks.">
+                    <input type="checkbox" id="show-envelope" checked>
+                    <span>Overlay Diffraction Envelope sinc<sup>2</sup>(<i>&alpha;</i>)</span>
+                </label>
+                <label class="checkbox-row" id="row-show-interf" title="Superimpose the dotted unmodulated interference array factor [sin(N*beta)/(N*sin(beta))]^2 to illustrate convolution factor decomposition.">
+                    <input type="checkbox" id="show-interf">
+                    <span>Overlay Pure Interference Factor [sin(<i>N&beta;</i>)/(<i>N</i> sin <i>&beta;</i>)]<sup>2</sup></span>
+                </label>
+                <label class="checkbox-row" id="row-show-minima" title="Mark the exact analytical positions of the diffraction envelope zeros (or Airy dark rings) along the baseline of Figure 2.">
+                    <input type="checkbox" id="show-minima" checked>
+                    <span>Mark Analytical Diffraction Minima (<i>y</i><sub>min,<i>m</i></sub>)</span>
+                </label>
+                <label class="checkbox-row" id="row-show-inset" title="Display a calibrated schematic inset of the physical slit(s) (a, d, N) or circular pinhole (D) in the top-left corner of Figure 1.">
+                    <input type="checkbox" id="show-inset" checked>
+                    <span>Show Real-Space Aperture Mask Inset (Fig. 1)</span>
+                </label>
+            </div>
+
+            <!-- Real-Time Metrological Readouts -->
+            <div class="metrics-box" title="Real-time analytical and metrological pattern diagnostics evaluated using exact non-paraxial screen geometry.">
+                <h4>Metrological &amp; Pattern Diagnostics</h4>
+                <div class="metric-row" title="Dimensionless ratio of center-to-center slit separation d to individual slit width a. Governs the number of interference fringes inside the central diffraction lobe and exact missing orders.">
+                    <span class="metric-label">Ratio (<i>d</i> / <i>a</i>):</span>
+                    <span id="metric-ratio" class="metric-val">6.250</span>
+                </div>
+                <div class="metric-row" title="Exact lateral distance from the optical axis (y = 0) to the first zero of the diffraction envelope: sin(theta) = lambda/a for rectangular slits, or sin(theta) = 1.2197*lambda/D for a circular pinhole.">
+                    <span class="metric-label" id="label-metric-min1">1st Diff. Minimum (<i>y</i><sub>min,1</sub>):</span>
+                    <span id="metric-env-min" class="metric-val">15.82 mm</span>
+                </div>
+                <div class="metric-row" title="Full lateral width between the m = -1 and m = +1 diffraction minima (2*y_min,1 for slits; 2*r_Airy for the central Airy disk diameter).">
+                    <span class="metric-label" id="label-metric-cwidth">Central Lobe Width (2<i>y</i><sub>min,1</sub>):</span>
+                    <span id="metric-central-width" class="metric-val">31.64 mm</span>
+                </div>
+                <div class="metric-row" title="Center-to-center spatial period between adjacent principal interference maxima near the optical axis: sin(theta_1) = lambda / d.">
+                    <span class="metric-label">Principal Fringe Spacing (&Delta;<i>y</i>):</span>
+                    <span id="metric-spacing" class="metric-val">2.53 mm</span>
+                </div>
+                <div class="metric-row" title="Exact optical Full Width at Half Maximum of each principal peak (0.500*lambda*L/d for N = 2; approaching 0.886*lambda*L/(N*d) for large N).">
+                    <span class="metric-label">Principal Peak FWHM (&delta;<i>y</i>):</span>
+                    <span id="metric-fwhm" class="metric-val">1.266 mm</span>
+                </div>
+                <div class="metric-row" title="Count of principal interference peaks strictly contained between the first-order diffraction minima (-y_min,1 < y < +y_min,1).">
+                    <span class="metric-label">Central Envelope Fringes:</span>
+                    <span id="metric-fringes" class="metric-val">13 (p = 0..&plusmn;6)</span>
+                </div>
+                <div class="metric-row" title="Between any two adjacent principal maxima, an N-slit grating exhibits (N - 2) faint subsidiary maxima separated by (N - 1) secondary zero-intensity minima.">
+                    <span class="metric-label">Subsidiary Max / Min (per &Delta;<i>y</i>):</span>
+                    <span id="metric-sub-orders" class="metric-val">0 max / 1 min</span>
+                </div>
+                <div class="metric-row" title="Exact missing interference order p occurs when d/a = p/m reduces to coprime integers, placing the p-th interference peak directly atop the m-th diffraction zero.">
+                    <span class="metric-label">Exact Missing Orders (<i>p</i>, <i>m</i>):</span>
+                    <span id="metric-missing" class="metric-val">p = &plusmn;25 (at m = &plusmn;4)</span>
+                </div>
+                <div class="metric-row" title="Spatial Modulation Transfer Function MTF = |sinc(pi * w_det / Delta_y)| of the scanning detector slit mask (or central peak retention for single/circular apertures). Indicates contrast washout or spurious phase inversion when w_det > Delta_y.">
+                    <span class="metric-label">Sensor Slit Contrast (MTF):</span>
+                    <span id="metric-mtf" class="metric-val">100.0% (Ideal Point)</span>
+                </div>
+                <div class="metric-row" title="Full-aperture Fresnel Number N_F = (W_ap / 2)^2 / (lambda * L), using W_ap = a (single slit), D (circular pinhole), or (N - 1)*d + a (coherent multi-slit array). Fraunhofer far-field approximation requires N_F << 1.">
+                    <span class="metric-label">Fresnel Number (<i>N</i><sub>F</sub>):</span>
+                    <span id="metric-fresnel" class="metric-val">0.0332 (Far-Field)</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== RIGHT: DUAL-CANVAS VISUALIZATION PANEL ==================== -->
+        <div class="visualization-panel">
+
+            <!-- Figure 1: 2D Far-Field Screen Pattern -->
+            <div class="canvas-container">
+                <div class="canvas-header">
+                    <h3>2D Far-Field Observation Screen Simulation</h3>
+                    <div class="header-controls">
+                        <span class="cursor-badge" id="cursor-2d">Hover over screen to inspect coordinates</span>
+                    </div>
+                </div>
+                <canvas id="canvas2d" width="920" height="370" class="render-2d" title="Simulated 2D far-field irradiance pattern across the current lateral viewport. Hover to read transverse coordinates (y, z) and local irradiance; toggle the real-space aperture inset in Section 3."></canvas>
+                <figcaption>Figure 1: Simulated far-field irradiance distribution across the active lateral viewport, rendered with spectral wavelength-to-sRGB mapping, adaptive sub-pixel anti-aliasing, and perceptual gamma (<i>&gamma;</i><sub>disp</sub>). Circular Aperture mode evaluates 2D radial distance <i>r</i> = (<i>y</i><sup>2</sup> + <i>z</i><sup>2</sup>)<sup>1/2</sup> to display concentric Airy rings alongside a calibrated real-space aperture inset.</figcaption>
+            </div>
+
+            <!-- Figure 2: 1D Photodiode Translation Scan Profile -->
+            <div class="canvas-container">
+                <div class="canvas-header">
+                    <h3>1D Transverse Irradiance Profile <i>I</i>(<i>y</i>) vs. Lateral Position <i>y</i></h3>
+                    <div class="header-controls">
+                        <button type="button" id="btn-reset-zoom" class="btn-reset-zoom" onclick="resetLateralZoom()" title="Reset zoomed sub-window back to full symmetric +/-y_max screen span (or double-click Figure 2).">Reset View (&plusmn;20 mm)</button>
+                        <span class="cursor-badge" id="cursor-1d">Click-drag or scroll to zoom &bull; Hover for readout</span>
+                    </div>
+                </div>
+                <canvas id="canvas1d" width="920" height="370" title="Quantitative 1D photodiode translation scan. Click and drag horizontally to zoom into a lateral sub-window, scroll the mouse wheel to zoom in/out around the cursor, or double-click anywhere on the plot to reset the view."></canvas>
+                <figcaption>Figure 2: Quantitative 1D irradiance scan along the optical track. Solid colored curve: measured detector profile <i>I</i><sub>meas</sub>(<i>y</i>) (convolved over detector slit width <i>w</i><sub>det</sub>, with faint reference curve showing ideal point-sensor <i>I</i>(<i>y</i>) when <i>w</i><sub>det</sub> &gt; 0); dashed slate curve: diffraction envelope sinc<sup>2</sup>(<i>&alpha;</i>); dotted gray curve: interference array factor [sin(<i>N&beta;</i>)/(<i>N</i> sin <i>&beta;</i>)]<sup>2</sup>; red triangles: analytical diffraction zeros.</figcaption>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ==================== COLLAPSIBLE PANEL 1: GUIDED EXPLORATIONS ==================== -->
+    <details class="theory-appendix">
+        <summary>
+            <h2>Guided Explorations: Virtual Diffraction Lab</h2>
+        </summary>
+        <div class="appendix-body">
+            <p class="exploration-intro">Use these six structured laboratory investigations to explore Fraunhofer diffraction, interference factor decomposition, grating sharpening, sensor-slit convolution, and multi-wavelength calibration. Click and drag horizontally across Figure 2 (or scroll the mouse wheel) to zoom into off-axis fringes, and double-click Figure 2 (or click <b>Reset View</b>) to restore the full symmetric track window.</p>
+
+            <div class="exploration-grid">
+                <div class="exploration-card">
+                    <h3>Exercise 1: Single-Slit Extrema &amp; the tan(<i>&alpha;</i>) = <i>&alpha;</i> Shift</h3>
+                    <p><b>Objective:</b> Contrast exact analytical dark-fringe zeros (<i>a</i> sin <i>&theta;</i> = <i>m&lambda;</i>) against the inward shift of secondary bright lobes governed by the transcendental equation tan(<i>&alpha;</i>) = <i>&alpha;</i>.</p>
+                    <p><b>Procedure:</b> Set <b>Aperture Geometry</b> to <b>Single Slit</b>, click <b>a = 0.08 mm</b>, confirm <b>632.8 nm</b> and <b>1.00 m</b> (<b>Ideal</b> sensor, <i>w</i><sub>det</sub> = 0.00 mm), and set <b>Lateral Screen Span</b> to <b>&plusmn;30 mm</b>. Click <b>20&times;</b> under <b>Detector Amplification Gain</b> and hover over the first and second bright side lobes in Figure 2.</p>
+                    <p><b>Quantitative Check:</b> Verify that <i>m</i> = &plusmn;1 and &plusmn;2 minima sit at &plusmn;7.91 mm and &plusmn;15.82 mm (midpoint 11.87 mm), whereas the 1st secondary maximum peaks inward at <i>y</i> = &plusmn;11.31 mm (<i>&alpha;</i> = 1.4303&pi;, <i>I</i>/<i>I</i>(0) = 0.0472) and the 2nd peaks at &plusmn;19.45 mm (<i>I</i>/<i>I</i>(0) = 0.0165).</p>
+                </div>
+
+                <div class="exploration-card">
+                    <h3>Exercise 2: Missing Orders &mdash; Integer Ratio vs. PASCO <i>d</i>/<i>a</i> = 6.25</h3>
+                    <p><b>Objective:</b> Observe how integer ratios <i>d</i>/<i>a</i> = <i>p</i>/<i>m</i> extinguish interference peaks atop diffraction zeros, and why the PASCO OS-8442 optimal slit pair preserves 13 central fringes.</p>
+                    <p><b>Procedure:</b> Select <b>Double Slits</b> at <b>632.8 nm</b>, <b>1.00 m</b>, and <b>&plusmn;20 mm</b> span (<b>1&times;</b> gain, <b>Ideal</b> sensor). Compare <b>0.04 / 0.24 mm (d/a = 6)</b> against <b>0.04 / 0.25 mm (Optimal)</b>. On the 0.04 / 0.25 mm preset, check <b>Overlay Pure Interference Factor</b>, click <b>100&times;</b> gain, and drag-zoom across <i>y</i> &isin; [13 mm, 18 mm] in Figure 2.</p>
+                    <p><b>Quantitative Check:</b> Confirm that <i>d</i>/<i>a</i> = 6.000 extinguishes <i>p</i> = &plusmn;6 directly atop <i>m</i> = &plusmn;1 (&plusmn;15.82 mm, leaving 11 central fringes), whereas <i>d</i>/<i>a</i> = 6.250 places the <i>p</i> = +6 carrier peak at +15.19 mm just inside +15.82 mm (attenuated to <i>I</i>/<i>I</i>(0) &approx; 0.0017&ndash;0.0018, giving 13 central fringes) and pushes the first true missing order to <i>p</i> = &plusmn;25 (<i>m</i> = &plusmn;4).</p>
+                </div>
+
+                <div class="exploration-card">
+                    <h3>Exercise 3: Grating Sharpening (1/<i>N</i>), <i>N</i><sup>2</sup> Scaling &amp; Subsidiary Peaks</h3>
+                    <p><b>Objective:</b> Follow the progression from Young's double slit (<i>N</i> = 2) to a multi-slit grating, verifying invariant order spacing &Delta;<i>y</i>, 1/<i>N</i> peak sharpening, <i>N</i><sup>2</sup> constructive growth, and (<i>N</i> &minus; 2) subsidiary maxima.</p>
+                    <p><b>Procedure:</b> Select <b>Multiple Slits</b> at <b>632.8 nm</b>, <b>1.00 m</b>, and <b>&plusmn;20 mm</b> span (<i>a</i> = 0.040 mm, <i>d</i> = 0.125 mm, <b>1&times;</b> gain). Switch <b>Vertical Scaling Convention</b> to <b>Fixed Grating Scale (Fixed Max = 49)</b> and step <b>N=2</b> through <b>N=5</b>. Then switch back to <b>Peak-Normalized</b>, set <b>5&times;</b> gain at <b>N=5</b>, and zoom into <i>y</i> &isin; [0 mm, 6 mm].</p>
+                    <p><b>Quantitative Check:</b> Verify that &Delta;<i>y</i> remains fixed at 5.06 mm while axial irradiance climbs as <i>N</i><sup>2</sup><i>I</i><sub>0</sub> (4, 9, 16, 25) and <b>Principal Peak FWHM</b> narrows from 2.531 mm (<i>N</i> = 2) to 0.913 mm (<i>N</i> = 5), with 3 subsidiary maxima and 4 secondary zeros separating <i>p</i> = 0 and <i>p</i> = +1.</p>
+                </div>
+
+                <div class="exploration-card">
+                    <h3>Exercise 4: 2D Airy Disk (1.22<i>&lambda;L</i>/<i>D</i>) vs. 1D Slit (<i>&lambda;L</i>/<i>a</i>)</h3>
+                    <p><b>Objective:</b> Explain why two-dimensional circular confinement widens the first diffraction zero by 1.2197&times; compared to a 1D rectangular slit of equal aperture width while suppressing side-lobe brightness.</p>
+                    <p><b>Procedure:</b> Set <b>Wavelength</b> to <b>632.8 nm</b>, <b>L = 1.00 m</b>, and <b>&plusmn;15 mm</b> span. Select <b>Circular Aperture</b>, click <b>D = 0.20 mm</b>, note the diagnostics, and set <b>20&times;</b> gain to measure the 1st bright Airy ring. Next, switch to <b>Single Slit</b> and set <b>Slit Width (<i>a</i>)</b> to <b>0.200 mm</b>.</p>
+                    <p><b>Quantitative Check:</b> Confirm that the circular pinhole yields <i>r</i><sub>Airy</sub> = 3.86 mm (diameter 7.72 mm, FWHM 3.26 mm) and 1st ring peak <i>I</i>/<i>I</i><sub>0</sub> = 0.0175 at <i>r</i> = &plusmn;5.17 mm, whereas the 0.200 mm 1D slit gives <i>y</i><sub>min,1</sub> = 3.16 mm (width 6.33 mm, FWHM 2.80 mm, ratio 3.859 / 3.164 = 1.220) and 2.7&times; brighter side lobes (0.0472).</p>
+                </div>
+
+                <div class="exploration-card">
+                    <h3>Exercise 5: Photodiode Slit Convolution, Washout &amp; Contrast Inversion</h3>
+                    <p><b>Objective:</b> Quantify how a finite PASCO OS-8534A detector mask width <i>w</i><sub>det</sub> convolves <i>I</i>(<i>y</i>), reducing fringe modulation via MTF = |sinc(&pi;<i>w</i><sub>det</sub> / &Delta;<i>y</i>)| and inverting fringe phase when <i>w</i><sub>det</sub> &gt; &Delta;<i>y</i>.</p>
+                    <p><b>Procedure:</b> Select <b>Double Slits</b> &rarr; <b>0.04 / 0.50 mm (d/a=12.5)</b> at <b>632.8 nm</b>, <b>1.00 m</b>, <b>1&times;</b> gain, and <b>&plusmn;10 mm</b> span (&Delta;<i>y</i> = 1.27 mm). Step through the <b>OS-8534A Sensor Mask Presets</b> (<b>0.1</b>, <b>0.5</b>, <b>1.0</b>, <b>1.5</b> mm), and also test <i>w</i><sub>det</sub> = <b>1.27 mm</b>.</p>
+                    <p><b>Quantitative Check:</b> Verify <b>Sensor Slit Contrast (MTF)</b> drops from 99.0% (0.10 mm) to 76.2% (0.50 mm) and 24.7% (1.00 mm), nearly vanishes (0.3%) when <i>w</i><sub>det</sub> = 1.27 mm matches one fringe period (&Delta;<i>y</i> = 1.266 mm), and rebounds to 14.8% (<b>Inverted!</b>) at 1.50 mm with apparent maxima centered on true optical zeros.</p>
+                </div>
+
+                <div class="exploration-card">
+                    <h3>Exercise 6: HEXA-Beam Dispersion &amp; Track-Length Covariance</h3>
+                    <p><b>Objective:</b> Measure linear wavelength scaling across the 6-channel HEXA-Beam laser module and demonstrate the exact (<i>&lambda;</i>, <i>L</i>) product degeneracy in non-linear curve fitting.</p>
+                    <p><b>Procedure:</b> Reset <b>Detector Slit Width</b> to <b>Ideal</b> (0.00 mm), select <b>Double Slits</b> &rarr; <b>0.04 / 0.25 mm (Optimal)</b> at <b>1.00 m</b> (<b>&plusmn;20 mm</b> span), and step from <b>406.3 nm</b> (violet) to <b>679.8 nm</b> (deep red). At <b>679.8 nm</b> (<i>L</i> = 1.00 m), record &Delta;<i>y</i> and 2<i>y</i><sub>min,1</sub>; then change <i>L</i> to <b>1.05 m</b> and tune <i>&lambda;</i> to <b>647.4 nm</b>.</p>
+                    <p><b>Quantitative Check:</b> Confirm that from 406.3 nm to 679.8 nm, &Delta;<i>y</i> expands from 1.63 mm to 2.72 mm and 2<i>y</i><sub>min,1</sub> expands from 20.32 mm to 33.99 mm while <b>Central Envelope Fringes</b> stays locked at 13; verify that (647.4 nm, 1.05 m) reproduces the identical 2.72 mm / 33.99 mm scan&mdash;a 32.4 nm systematic error from a 5 cm uncalibrated track offset.</p>
+                </div>
+            </div>
+        </div>
+    </details>
+
+    <!-- ==================== COLLAPSIBLE PANEL 2: THEORETICAL APPENDIX ==================== -->
+    <details class="theory-appendix">
+        <summary>
+            <h2>Theoretical &amp; Metrological Foundations: Fraunhofer Diffraction</h2>
+        </summary>
+        <div class="appendix-body">
+            <p style="margin-top: 0;">Fraunhofer (far-field) diffraction occurs when both the incident illuminating wavefront and the diffracted wavefront reaching the observation plane are effectively planar across the full coherent aperture width <span class="math-inline"><i>W</i><sub>ap</sub></span>&mdash;specifically when the aperture Fresnel number satisfies <span class="math-inline"><i>N</i><sub>F</sub> = (<i>W</i><sub>ap</sub> / 2)<sup>2</sup> / (<i>&lambda;L</i>) &ll; 1</span>. Under the Huygens&ndash;Fresnel principle and scalar Kirchhoff diffraction theory, the complex optical electric field amplitude <span class="math-inline"><i>E</i>(<i>y</i>)</span> at lateral coordinate <span class="math-inline"><i>y</i></span> on a viewing screen at axial distance <span class="math-inline"><i>L</i></span> is proportional to the spatial Fourier transform of the aperture transmission function [1, 5].</p>
+
+            <h3>1. Symbol Convention Reconciliation Across Optics Literature</h3>
+            <p>A frequent source of algebraic confusion when comparing undergraduate laboratory manuals with standard optics textbooks is the reversal of the symbols assigned to individual slit width and center-to-center slit separation. This simulator adheres to the <b>PASCO Scientific / Guenther</b> laboratory convention while providing explicit cross-references below [1&ndash;4, 7]:</p>
+
+            <table class="notation-table">
+                <thead>
+                    <tr>
+                        <th>Physical Quantity</th>
+                        <th>This Widget / PASCO Manual / Guenther</th>
+                        <th>Pedrotti (3rd ed.) / Hecht (5th ed.)</th>
+                        <th>Peatross &amp; Ware (2015/2026)</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Individual Rectangular Slit Width</td>
+                        <td><span class="math-inline"><i>a</i></span></td>
+                        <td><span class="math-inline"><i>b</i></span></td>
+                        <td><span class="math-inline"><i>a</i></span> (or <span class="math-inline">&Delta;<i>x</i></span>)</td>
+                    </tr>
+                    <tr>
+                        <td>Center-to-Center Slit Separation</td>
+                        <td><span class="math-inline"><i>d</i></span></td>
+                        <td><span class="math-inline"><i>a</i></span></td>
+                        <td><span class="math-inline"><i>d</i></span></td>
+                    </tr>
+                    <tr>
+                        <td>Single-Slit Diffraction Half-Phase</td>
+                        <td><span class="math-inline"><i>&alpha;</i> = (&pi; <i>a</i> sin <i>&theta;</i>) / <i>&lambda;</i></span></td>
+                        <td><span class="math-inline"><i>&beta;</i> = (&pi; <i>b</i> sin <i>&theta;</i>) / <i>&lambda;</i></span></td>
+                        <td><span class="math-inline"><i>&alpha;</i> = (&pi; <i>a</i> sin <i>&theta;</i>) / <i>&lambda;</i></span></td>
+                    </tr>
+                    <tr>
+                        <td>Inter-Slit Interference Half-Phase</td>
+                        <td><span class="math-inline"><i>&beta;</i> = (&pi; <i>d</i> sin <i>&theta;</i>) / <i>&lambda;</i></span></td>
+                        <td><span class="math-inline"><i>&alpha;</i> = (&pi; <i>a</i> sin <i>&theta;</i>) / <i>&lambda;</i></span></td>
+                        <td><span class="math-inline"><i>&beta;</i> = (&pi; <i>d</i> sin <i>&theta;</i>) / <i>&lambda;</i></span></td>
+                    </tr>
+                </tbody>
+            </table>
+
+            <h3>2. Single-Slit Diffraction: Continuous Integration &amp; Transcendental Extrema</h3>
+            <p>Consider a uniform monochromatic plane wave of wavelength <span class="math-inline"><i>&lambda;</i></span> normally incident upon a single vertical slit of width <span class="math-inline"><i>a</i></span>. Dividing the aperture into infinitesimal coherent Huygens strip sources of width <span class="math-inline">d<i>y'</i></span> and integrating the phase factor <span class="math-inline">exp(i <i>k y'</i> sin <i>&theta;</i>)</span> continuously from <span class="math-inline"><i>y'</i> = &minus;<i>a</i>/2</span> to <span class="math-inline">+<i>a</i>/2</span>&mdash;where <span class="math-inline">sin <i>&theta;</i> = <i>y</i> / (<i>y</i><sup>2</sup> + <i>L</i><sup>2</sup>)<sup>1/2</sup> &approx; <i>y</i> / <i>L</i></span>&mdash;yields the far-field irradiance distribution [1, 2]:</p>
+            <div class="equation">
+                <i>I</i>(<i>y</i>) = <i>I</i><sub>0</sub> sinc<sup>2</sup>(<i>&alpha;</i>) = <i>I</i><sub>0</sub>
+                <span class="tall-bkt">[</span><span class="frac"><span class="num">sin(<i>&alpha;</i>)</span><span class="den"><i>&alpha;</i></span></span><span class="tall-bkt">]</span><span class="bkt-sup">2</span>,
+                &nbsp;&nbsp;&nbsp;&nbsp; where &nbsp;&nbsp;&nbsp;&nbsp;
+                <i>&alpha;</i> = <span class="frac"><span class="num">&pi; <i>a</i> sin <i>&theta;</i></span><span class="den"><i>&lambda;</i></span></span> &approx; <span class="frac"><span class="num">&pi; <i>a y</i></span><span class="den"><i>&lambda; L</i></span></span>
+            </div>
+            <p><b>Why Minima Are Analytical but Secondary Maxima Are Transcendental:</b> Unlike discrete two-source interference, a single slit involves a continuous integral over phase. The irradiance vanishes (<span class="math-inline"><i>I</i> = 0</span>) whenever <span class="math-inline">sin <i>&alpha;</i> = 0</span> with <span class="math-inline"><i>&alpha;</i> &ne; 0</span>, yielding the exact analytical dark-fringe condition:</p>
+            <div class="equation">
+                <i>a</i> sin <i>&theta;</i> = <i>m &lambda;</i> &nbsp;&nbsp;&rArr;&nbsp;&nbsp; <i>y</i><sub>min,<i>m</i></sub> &approx; <i>m</i> <span class="frac"><span class="num"><i>&lambda; L</i></span><span class="den"><i>a</i></span></span> &nbsp;&nbsp;&nbsp;&nbsp; (<i>m</i> = &plusmn;1, &plusmn;2, &plusmn;3, &hellip;)
+            </div>
+            <p>Physically, when <span class="math-inline"><i>a</i> sin <i>&theta;</i> = <i>m&lambda;</i></span>, the aperture divides into <span class="math-inline">2|<i>m</i>|</span> equal zones of width <span class="math-inline"><i>a</i>/(2|<i>m</i>|)</span> such that every wavelet in one zone is paired with a wavelet in the adjacent zone shifted in optical path length by <span class="math-inline"><i>&lambda;</i>/2</span>, producing complete pairwise destructive cancellation [1, 3]. Conversely, secondary bright fringes (maxima) do not occur midway between minima (<span class="math-inline"><i>&alpha;</i> = (<i>m</i> + 1/2)&pi;</span>) because the denominator <span class="math-inline"><i>&alpha;</i><sup>2</sup></span> grows monotonically with angle, pulling the true peaks slightly toward the central axis. Differentiating <span class="math-inline"><i>I</i>(<i>&alpha;</i>)</span> with respect to <span class="math-inline"><i>&alpha;</i></span> yields:</p>
+            <div class="equation">
+                <span class="frac"><span class="num">d</span><span class="den">d<i>&alpha;</i></span></span>
+                <span class="tall-bkt">[</span><span class="frac"><span class="num">sin(<i>&alpha;</i>)</span><span class="den"><i>&alpha;</i></span></span><span class="tall-bkt">]</span><span class="bkt-sup">2</span>
+                = <span class="frac"><span class="num">2 sin(<i>&alpha;</i>) [<i>&alpha;</i> cos(<i>&alpha;</i>) &minus; sin(<i>&alpha;</i>)]</span><span class="den"><i>&alpha;</i><sup>3</sup></span></span> = 0
+                &nbsp;&nbsp;&rArr;&nbsp;&nbsp; tan(<i>&alpha;</i>) = <i>&alpha;</i>
+            </div>
+            <p>The intersections of <span class="math-inline">tan(<i>&alpha;</i>)</span> with the line <span class="math-inline"><i>f</i>(<i>&alpha;</i>) = <i>&alpha;</i></span> determine the principal central maximum at <span class="math-inline"><i>&alpha;</i> = 0</span> (<span class="math-inline"><i>I</i> / <i>I</i><sub>0</sub> = 1</span>) and the asymmetric secondary maxima at <span class="math-inline"><i>&alpha;</i><sub>1</sub> = &plusmn;1.4303&pi;</span> (<span class="math-inline"><i>I</i> / <i>I</i><sub>0</sub> = 0.04719</span>), <span class="math-inline"><i>&alpha;</i><sub>2</sub> = &plusmn;2.4590&pi;</span> (<span class="math-inline"><i>I</i> / <i>I</i><sub>0</sub> = 0.01648</span>), and <span class="math-inline"><i>&alpha;</i><sub>3</sub> = &plusmn;3.4709&pi;</span> (<span class="math-inline"><i>I</i> / <i>I</i><sub>0</sub> = 0.00834</span>) [2, 5].</p>
+
+            <h3>3. Double-Slit &amp; Multiple-Slit Diffraction (<span class="math-inline"><i>N</i> = 1 &hellip; 7</span>): Array Theorem &amp; Missing Orders</h3>
+            <p>For an array of <span class="math-inline"><i>N</i></span> identical parallel slits of width <span class="math-inline"><i>a</i></span> and center-to-center pitch <span class="math-inline"><i>d</i></span> (with physical non-overlap constraint <span class="math-inline"><i>d</i> &gt; <i>a</i></span>), the Fourier convolution theorem dictates that the total far-field transform is the product of the single-slit transform (the <i>diffraction shape factor</i>) and the <span class="math-inline"><i>N</i></span>-point Dirac comb transform (the <i>interference array factor</i>) [1&ndash;4]:</p>
+            <div class="equation has-ub">
+                <i>I</i>(<i>y</i>) = <i>I</i><sub>0</sub> sinc<sup>2</sup>(<i>&alpha;</i>)
+                <span class="tall-bkt">[</span><span class="frac"><span class="num">sin(<i>N&beta;</i>)</span><span class="den">sin(<i>&beta;</i>)</span></span><span class="tall-bkt">]</span><span class="bkt-sup">2</span>
+                = <i>N</i><sup>2</sup> <i>I</i><sub>0</sub>
+                <span class="ub-group">
+                    sinc<sup>2</sup>(<i>&alpha;</i>)
+                    <span class="ub-label">Diffraction Envelope</span>
+                </span>
+                &middot;
+                <span class="ub-group">
+                    <span class="tall-bkt">[</span><span class="frac"><span class="num">sin(<i>N&beta;</i>)</span><span class="den"><i>N</i> sin(<i>&beta;</i>)</span></span><span class="tall-bkt">]</span><span class="bkt-sup">2</span>
+                    <span class="ub-label">Normalized Array Factor</span>
+                </span>,
+                &nbsp;&nbsp;&nbsp;
+                <i>&beta;</i> = <span class="frac"><span class="num">&pi; <i>d</i> sin <i>&theta;</i></span><span class="den"><i>&lambda;</i></span></span> &approx; <span class="frac"><span class="num">&pi; <i>d y</i></span><span class="den"><i>&lambda; L</i></span></span>
+            </div>
+            <p>For <span class="math-inline"><i>N</i> = 2</span> (Young's double slits), the trigonometric identity <span class="math-inline">sin(2<i>&beta;</i>) / sin(<i>&beta;</i>) = 2 cos(<i>&beta;</i>)</span> reduces this expression to <span class="math-inline"><i>I</i>(<i>y</i>) = 4 <i>I</i><sub>0</sub> sinc<sup>2</sup>(<i>&alpha;</i>) cos<sup>2</sup>(<i>&beta;</i>)</span>. As <span class="math-inline"><i>N</i></span> increases from 2 to 7:</p>
+            <ul>
+                <li><b>Principal Maxima (<span class="math-inline"><i>&beta;</i> = <i>p</i>&pi;</span>, <span class="math-inline"><i>p</i> = 0, &plusmn;1, &plusmn;2, &hellip;</span>):</b> L'H&ocirc;pital's rule gives <span class="math-inline">lim<sub><i>&beta;</i>&rarr;<i>p</i>&pi;</sub> [sin(<i>N&beta;</i>)/sin(<i>&beta;</i>)]<sup>2</sup> = <i>N</i><sup>2</sup></span>. Constructive phase alignment across <span class="math-inline"><i>N</i></span> coherent slits scales peak axial irradiance by <span class="math-inline"><i>N</i><sup>2</sup></span> while narrowing peak width by <span class="math-inline">1/<i>N</i></span> (conserving total integrated optical power proportional to <span class="math-inline"><i>N</i></span>). Angular positions <span class="math-inline"><i>d</i> sin <i>&theta;</i> = <i>p&lambda;</i></span> (spatial period <span class="math-inline">&Delta;<i>y</i> &approx; <i>&lambda;L</i>/<i>d</i></span>) remain invariant with <span class="math-inline"><i>N</i></span>, while FWHM sharpens from <span class="math-inline">&delta;<i>y</i><sub>FWHM</sub> = 0.500 <i>&lambda;L</i>/<i>d</i></span> at <span class="math-inline"><i>N</i> = 2</span> toward the large-<span class="math-inline"><i>N</i></span> grating limit <span class="math-inline">&delta;<i>y</i><sub>FWHM</sub> &approx; 0.886 <i>&lambda;L</i> / (<i>Nd</i>)</span> [1, 2].</li>
+                <li><b>Secondary Minima &amp; Subsidiary Maxima:</b> The numerator <span class="math-inline">sin(<i>N&beta;</i>)</span> vanishes whenever <span class="math-inline"><i>&beta;</i> = (<i>q</i>/<i>N</i>)&pi;</span> where <span class="math-inline"><i>q</i></span> is not an integer multiple of <span class="math-inline"><i>N</i></span>, generating <span class="math-inline">(<i>N</i> &minus; 1)</span> secondary zero-intensity minima and <span class="math-inline">(<i>N</i> &minus; 2)</span> weak subsidiary maxima between every pair of principal maxima.</li>
+                <li><b>Missing Orders:</b> An interference principal maximum of order <span class="math-inline"><i>p</i></span> is completely extinguished (a <i>missing order</i>) when it coincides spatially with a diffraction envelope zero of order <span class="math-inline"><i>m</i></span>:
+                    <div class="equation">
+                        <span class="frac"><span class="num"><i>d</i></span><span class="den"><i>a</i></span></span> = <span class="frac"><span class="num"><i>p</i></span><span class="den"><i>m</i></span></span> &nbsp;&nbsp;&rArr;&nbsp;&nbsp; <i>p</i> = <span class="frac"><span class="num"><i>d</i></span><span class="den"><i>a</i></span></span> <i>m</i>
+                    </div>
+                    For a textbook geometry with integer ratio <span class="math-inline"><i>d</i>/<i>a</i> = 6</span>, orders <span class="math-inline"><i>p</i> = &plusmn;6, &plusmn;12, &hellip;</span> vanish identically at <span class="math-inline"><i>m</i> = &plusmn;1, &plusmn;2, &hellip;</span>. On the PASCO OS-8442 wheel, the optimal double slits have <span class="math-inline"><i>a</i> = 0.04&nbsp;mm</span> and <span class="math-inline"><i>d</i> = 0.25&nbsp;mm</span>, yielding a rational non-integer ratio <span class="math-inline"><i>d</i>/<i>a</i> = 6.25 = 25/4</span> [7]. Consequently, the <span class="math-inline"><i>p</i> = &plusmn;6</span> carrier peaks sit just inside the first diffraction zero (<span class="math-inline"><i>&alpha;</i> = (6/6.25)&pi; = 0.96&pi;</span>, attenuated to <span class="math-inline">0.17%</span> of the central peak), producing <span class="math-inline">13</span> countable fringes (<span class="math-inline"><i>p</i> = 0, &plusmn;1, &hellip;, &plusmn;6</span>) inside the central envelope while the first strictly missing order occurs at <span class="math-inline"><i>p</i> = &plusmn;25, <i>m</i> = &plusmn;4</span>.
+                </li>
+            </ul>
+
+            <h3>4. Circular Aperture (2D Airy Pattern &amp; Bessel Function <span class="math-inline"><i>J</i><sub>1</sub></span>)</h3>
+            <p>When a plane wave illuminates a circular pinhole of diameter <span class="math-inline"><i>D</i></span> (radius <span class="math-inline"><i>a</i><sub>0</sub> = <i>D</i>/2</span>), evaluating the two-dimensional polar Fourier integral over the circular domain replaces the 1D sinc function with the first-order Bessel function of the first kind, <span class="math-inline"><i>J</i><sub>1</sub>(<i>&gamma;</i>)</span> [1, 5]:</p>
+            <div class="equation">
+                <i>I</i>(<i>r</i>) = <i>I</i><sub>0</sub>
+                <span class="tall-bkt">[</span><span class="frac"><span class="num">2 <i>J</i><sub>1</sub>(<i>&gamma;</i>)</span><span class="den"><i>&gamma;</i></span></span><span class="tall-bkt">]</span><span class="bkt-sup">2</span>,
+                &nbsp;&nbsp;&nbsp;&nbsp; where &nbsp;&nbsp;&nbsp;&nbsp;
+                <i>&gamma;</i> = <span class="frac"><span class="num">&pi; <i>D</i> sin <i>&theta;</i></span><span class="den"><i>&lambda;</i></span></span> &approx; <span class="frac"><span class="num">&pi; <i>D r</i></span><span class="den"><i>&lambda; L</i></span></span>
+            </div>
+            <p>Here <span class="math-inline"><i>r</i> = (<i>y</i><sup>2</sup> + <i>z</i><sup>2</sup>)<sup>1/2</sup></span> is the radial distance from the optical axis on the observation screen. Because <span class="math-inline">lim<sub><i>&gamma;</i>&rarr;0</sub> [<i>J</i><sub>1</sub>(<i>&gamma;</i>)/<i>&gamma;</i>] = 1/2</span>, axial irradiance is normalized to <span class="math-inline"><i>I</i>(0) = <i>I</i><sub>0</sub></span>. Because outer chords of a circle are shorter than its central diameter <span class="math-inline"><i>D</i></span>, destructive phase cancellation requires a <span class="math-inline">22%</span> wider angle than a 1D slit of width <span class="math-inline"><i>a</i> = <i>D</i></span>: the non-zero roots of <span class="math-inline"><i>J</i><sub>1</sub>(<i>&gamma;</i>) = 0</span> occur at <span class="math-inline"><i>&gamma;</i><sub>1</sub> = 3.8317 = 1.2197&pi;</span>, <span class="math-inline"><i>&gamma;</i><sub>2</sub> = 7.0156 = 2.2331&pi;</span>, and <span class="math-inline"><i>&gamma;</i><sub>3</sub> = 10.1735 = 3.2383&pi;</span> [5, 6]. Thus, the radius of the first dark ring bounding the central <b>Airy disk</b> (which encloses <span class="math-inline">83.8%</span> of total diffracted power) is:</p>
+            <div class="equation">
+                <i>r</i><sub>Airy</sub> &approx; 1.2197 <span class="frac"><span class="num"><i>&lambda; L</i></span><span class="den"><i>D</i></span></span>
+            </div>
+            <p>Secondary bright concentric rings occur where <span class="math-inline">(d/d<i>&gamma;</i>)[<i>J</i><sub>1</sub>(<i>&gamma;</i>)/<i>&gamma;</i>] = &minus;<i>J</i><sub>2</sub>(<i>&gamma;</i>)/<i>&gamma;</i> = 0</span>, giving the roots of <span class="math-inline"><i>J</i><sub>2</sub>(<i>&gamma;</i>) = 0</span> at <span class="math-inline"><i>&gamma;</i> = 5.1356</span> (<span class="math-inline"><i>I</i> / <i>I</i><sub>0</sub> = 0.01750</span>), <span class="math-inline"><i>&gamma;</i> = 8.4172</span> (<span class="math-inline"><i>I</i> / <i>I</i><sub>0</sub> = 0.00416</span>), and <span class="math-inline"><i>&gamma;</i> = 11.6198</span> (<span class="math-inline"><i>I</i> / <i>I</i><sub>0</sub> = 0.00160</span>) [5].</p>
+
+            <h3>5. Metrological Parameter Covariance in Non-Linear Curve Fitting</h3>
+            <p>When performing non-linear least-squares regression (e.g., Levenberg&ndash;Marquardt optimization) on experimental photodiode scans to determine the six laser wavelengths of the HEXA-Beam module, inspection of the dimensionless phase arguments <span class="math-inline"><i>&alpha;</i> = &pi; <i>a</i> (<i>y</i> &minus; <i>y</i><sub>0</sub>) / (<i>&lambda;L</i>)</span> and <span class="math-inline"><i>&beta;</i> = &pi; <i>d</i> (<i>y</i> &minus; <i>y</i><sub>0</sub>) / (<i>&lambda;L</i>)</span> reveals strict algebraic degeneracies:</p>
+            <ul>
+                <li><b>Scale Covariance of (<span class="math-inline"><i>a</i>, <i>d</i>, <i>&lambda;</i></span>):</b> Simultaneously multiplying <span class="math-inline"><i>a</i></span>, <span class="math-inline"><i>d</i></span>, and <span class="math-inline"><i>&lambda;</i></span> by any constant scalar leaves <span class="math-inline"><i>&alpha;</i></span> and <span class="math-inline"><i>&beta;</i></span> identically unchanged. Floating <span class="math-inline"><i>a</i></span>, <span class="math-inline"><i>d</i></span>, and <span class="math-inline"><i>&lambda;</i></span> simultaneously as free fitting parameters renders the Jacobian rank-deficient (<span class="math-inline">100%</span> parameter covariance).</li>
+                <li><b>Product Covariance of (<span class="math-inline"><i>&lambda;</i>, <i>L</i></span>) &amp; Recessed Photodiode Offset (<span class="math-inline">&Delta;<i>L</i><sub>0</sub></span>):</b> Because <span class="math-inline"><i>&lambda;</i></span> and <span class="math-inline"><i>L</i></span> enter exclusively through their product <span class="math-inline"><i>&lambda;L</i></span> in the small-angle regime, any systematic offset in measuring the optical path <span class="math-inline"><i>L</i> = <i>L</i><sub>track</sub> + &Delta;<i>L</i><sub>0</sub></span> (such as the recessed depth between the OS-8534A aperture bracket face and track index mark) maps linearly into a fractional bias <span class="math-inline">&Delta;<i>&lambda;</i> / <i>&lambda;</i> = &minus;&Delta;<i>L</i><sub>0</sub> / <i>L</i></span> in the fitted wavelength.</li>
+                <li><b>Optimal Calibration Protocol:</b> Scanning the PASCO <span class="math-inline"><i>a</i> = 0.04&nbsp;mm, <i>d</i> = 0.25&nbsp;mm</span> double slits (<span class="math-inline"><i>d</i>/<i>a</i> = 6.25</span>) provides two well-separated spatial frequencies: the rapid interference carrier (<span class="math-inline">&Delta;<i>y</i> &approx; 1.6&ndash;2.7&nbsp;mm</span>) tightly constrains <span class="math-inline"><i>&lambda;L</i>/<i>d</i></span> and beam center <span class="math-inline"><i>y</i><sub>0</sub></span>, while the broad diffraction envelope (<span class="math-inline">2<i>y</i><sub>min,1</sub> &approx; 20&ndash;34&nbsp;mm</span>) independently constrains <span class="math-inline"><i>d</i>/<i>a</i></span>. Locking one spectrometer-verified reference channel (<span class="math-inline"><i>&lambda;</i><sub>ref</sub></span>) calibrates the effective ratio <span class="math-inline"><i>L</i>/<i>d</i></span> in situ, breaking the product degeneracy for the remaining five channels.</li>
+            </ul>
+
+            <h3>6. Experimental Caveats &amp; Computational Implementation Notes</h3>
+            <ul>
+                <li><b>Finite Detector Slit Convolution &amp; MTF Contrast Inversion (PASCO OS-8534A):</b> On the optical track, a physical slit mask of width <span class="math-inline"><i>w</i><sub>det</sub></span> (`0.1` to `1.5 mm` on the OS-8534A wheel [8]) sits ahead of the photodiode to define spatial resolution. The recorded photocurrent is proportional to the boxcar spatial convolution of the true irradiance over the slit jaw acceptance window:
+                    <div class="equation">
+                        <i>I</i><sub>meas</sub>(<i>y</i>) = <span class="frac"><span class="num">1</span><span class="den"><i>w</i><sub>det</sub></span></span>
+                        &int;<sub><i>y</i> &minus; <i>w</i><sub>det</sub>/2</sub><sup><i>y</i> + <i>w</i><sub>det</sub>/2</sup> <i>I</i>(<i>y'</i>) d<i>y'</i>
+                    </div>
+                    For double-slit fringes <span class="math-inline">cos<sup>2</sup>(&pi;<i>y</i> / &Delta;<i>y</i>) = (1/2)[1 + cos(2&pi;<i>y</i> / &Delta;<i>y</i>)]</span>, integrating analytically over <span class="math-inline"><i>w</i><sub>det</sub></span> scales fringe contrast by the rectangular Modulation Transfer Function <span class="math-inline">MTF = |sinc(&pi; <i>w</i><sub>det</sub> / &Delta;<i>y</i>)|</span>. Choosing a wide sensor mask increases total flux <span class="math-inline">&prop; <i>w</i><sub>det</sub></span> at the expense of lifting dark minima above zero; when <span class="math-inline"><i>w</i><sub>det</sub> = &Delta;<i>y</i></span>, fringes wash out completely (<span class="math-inline">MTF = 0</span>), and for <span class="math-inline">1 &lt; <i>w</i><sub>det</sub> / &Delta;<i>y</i> &lt; 2</span> (<span class="math-inline">sinc(&pi; <i>w</i><sub>det</sub> / &Delta;<i>y</i>) &lt; 0</span>), the recorded trace suffers <i>spurious phase inversion</i>, placing apparent peaks at the true dark-fringe coordinates.
+                </li>
+                <li><b>Full-Array Fresnel Number (<span class="math-inline"><i>N</i><sub>F</sub></span>) vs. Single-Slit Limit:</b> While an isolated <span class="math-inline">0.04&nbsp;mm</span> slit satisfies <span class="math-inline"><i>N</i><sub>F</sub> &ll; 1</span> at centimeters from the wheel, coherent interference across an <span class="math-inline"><i>N</i></span>-slit array requires negligible quadratic wavefront sagitta across the entire outer span <span class="math-inline"><i>W</i><sub>ap</sub> = (<i>N</i> &minus; 1)<i>d</i> + <i>a</i></span>. When wide arrays (<span class="math-inline"><i>W</i><sub>ap</sub> &gt; 1&nbsp;mm</span>) are placed at short distances (<span class="math-inline"><i>N</i><sub>F</sub> &gtrsim; 0.1</span>), lensless propagation enters the near-field Fresnel regime; laboratory spectrometers recover exact Fraunhofer focusing on compact benches by placing a positive Fourier-transforming lens of focal length <span class="math-inline"><i>f</i></span> after the grating so the screen sits at <span class="math-inline"><i>L</i> = <i>f</i></span> [1, 3].</li>
+                <li><b>Gaussian (<span class="math-inline">TEM<sub>00</sub></span>) Beam Illumination Apodization:</b> Equation (3) assumes uniform plane-wave amplitude across all <span class="math-inline"><i>N</i></span> slits. Real laboratory HeNe and collimated diode beams exhibit a transverse Gaussian field <span class="math-inline"><i>E</i><sub>inc</sub>(<i>y'</i>) &prop; exp(&minus;<i>y'</i><sup>2</sup> / <i>w</i><sup>2</sup>)</span> (<span class="math-inline">2<i>w</i> &approx; 0.8&ndash;1.5&nbsp;mm</span>). If <span class="math-inline"><i>W</i><sub>ap</sub></span> approaches <span class="math-inline"><i>w</i></span>, outer slits are weakly illuminated relative to central slits, partially filling in secondary zeros and reducing peak <span class="math-inline"><i>N</i><sup>2</sup></span> enhancement.</li>
+                <li><b>Exact Flat-Screen Geometry &amp; Numerical Quadrature:</b> Rather than invoking the paraxial tangent approximation <span class="math-inline">sin <i>&theta;</i> &approx; <i>y</i> / <i>L</i></span>, the physics engine evaluates exact flat-screen projection <span class="math-inline">sin <i>&theta;</i> = <i>y</i> / (<i>y</i><sup>2</sup> + <i>L</i><sup>2</sup>)<sup>1/2</sup></span> at all coordinates. Finite sensor-slit convolution uses 16-point Gauss&ndash;Legendre quadrature across <span class="math-inline">[<i>y</i> &minus; <i>w</i><sub>det</sub>/2, <i>y</i> + <i>w</i><sub>det</sub>/2]</span>; Figure 1 employs adaptive multi-sample horizontal quadrature for 1D slits and a precomputed sub-pixel-averaged radial lookup table for 2D circular Airy patterns, evaluating <span class="math-inline"><i>J</i><sub>1</sub>(<i>&gamma;</i>)</span> via Abramowitz &amp; Stegun modulus-phase polynomials (accuracy <span class="math-inline">|<i>&epsilon;</i>| &lt; 1.3 &times; 10<sup>&minus;8</sup></span>) [6].</li>
+            </ul>
+
+            <h3>References</h3>
+            <ol>
+                <li>Hecht, E. <i>Optics</i>, 5th ed. (Pearson, 2017), Chapter 10: Diffraction.</li>
+                <li>Pedrotti, F. L., Pedrotti, L. M., &amp; Pedrotti, L. S. <i>Introduction to Optics</i>, 3rd ed. (Cambridge University Press, 2017), Chapters 11 &amp; 12.</li>
+                <li>Guenther, B. D. <i>Modern Optics Simplified</i> (Oxford University Press, 2020), Chapter 7: Diffraction.</li>
+                <li>Peatross, J., &amp; Ware, M. <i>Physics of Light and Optics</i> (Brigham Young University, 2015/2026), Chapter 10: Fraunhofer Diffraction.</li>
+                <li>Born, M., &amp; Wolf, E. <i>Principles of Optics</i>, 7th ed. (Cambridge University Press, 1999), Section 8.5: Fraunhofer Diffraction at Apertures of Various Forms.</li>
+                <li>Abramowitz, M., &amp; Stegun, I. A. <i>Handbook of Mathematical Functions</i> (NBS, 1972), Section 9.4: Polynomial Approximations for Bessel Functions <span class="math-inline"><i>J</i><sub>1</sub>(<i>x</i>)</span>.</li>
+                <li>PASCO Scientific. <i>OS-8442 / OS-8453 Precision Diffraction Slits &amp; PS-2176 High-Sensitivity Light Sensor Instruction Manuals</i>.</li>
+                <li>PASCO Scientific. <i>OS-8534A Aperture Bracket with Multiple-Slit Wheel Instruction Sheet</i>.</li>
+            </ol>
+        </div>
+    </details>
+
+    <footer class="footer-credit">
+        Fraunhofer Diffraction &amp; Interference Simulator (v5.0) &mdash; E. U. Donev | HTML/JS generated in collaboration with Gemini Carbon (High) AI.
+    </footer>
+</div>
+
+<script>
+    // ============================================================================
+    // 1. PHYSICAL CONSTANTS, QUADRATURE TABLES & INSTRUMENT STATE
+    // ============================================================================
+
+    // Exact mathematical roots governing Fraunhofer diffraction widths:
+    //   - First non-zero root of Bessel J_1(gamma) = 0: gamma_1 = 3.8317059702
+    //   - Single-slit HWHM root of sinc^2(alpha) = 1/2: alpha_HWHM = 1.3915573783
+    //   - Circular Airy HWHM root of [2*J_1(gamma)/gamma]^2 = 1/2: gamma_HWHM = 1.6163399483
+    const AIRY_FIRST_ZERO = 3.8317059702;
+    const AIRY_COEFF = AIRY_FIRST_ZERO / Math.PI;             // 1.21966989...
+    const SINC_FWHM_COEFF = (2.0 * 1.3915573783) / Math.PI;   // 0.88589294...
+    const AIRY_FWHM_COEFF = (2.0 * 1.6163399483) / Math.PI;   // 1.02899396...
+
+    // Shared horizontal canvas margins [px] so Figure 1 and Figure 2 align millimeter-for-millimeter
+    const PLOT_PAD_LEFT = 62;
+    const PLOT_PAD_RIGHT = 25;
+
+    // 16-point Gauss-Legendre quadrature nodes and weights on [-1, +1] for exact
+    // spatial boxcar convolution across finite photodiode slit masks w_det.
+    const GL16_NODES = [
+        -0.9894009349916499, -0.9445750230732326, -0.8656312023878318, -0.7554044083550030,
+        -0.6178762444026438, -0.4580167776572274, -0.2816035507792589, -0.0950125098376374,
+         0.0950125098376374,  0.2816035507792589,  0.4580167776572274,  0.6178762444026438,
+         0.7554044083550030,  0.8656312023878318,  0.9445750230732326,  0.9894009349916499
+    ];
+    const GL16_WEIGHTS = [
+        0.0271524594117541, 0.0622535239386479, 0.0951585116824928, 0.1246289712555339,
+        0.1495959888165767, 0.1691565193950025, 0.1826034150449236, 0.1894506104550685,
+        0.1894506104550685, 0.1826034150449236, 0.1691565193950025, 0.1495959888165767,
+        0.1246289712555339, 0.0951585116824928, 0.0622535239386479, 0.0271524594117541
+    ];
+
+    const state = {
+        type: 'double',        // 'single' | 'double' | 'multi' | 'circular'
+        a: 0.040,              // Rectangular slit width a or Circular pinhole diameter D [mm]
+        d: 0.250,              // Center-to-center slit pitch d [mm]
+        N: 4,                  // Number of coherent slits N (multi-slit mode, 1..7)
+        lambda: 632.8,         // Vacuum laser wavelength [nm] (HeNe default synchronized with HTML)
+        L: 1.00,               // Aperture-to-screen axial distance [m]
+        span: 20.0,            // Symmetric half-width y_max of full observation track [mm]
+        viewMin: -20.0,        // Active left viewport bound [mm] (supports off-axis local zoom)
+        viewMax: 20.0,         // Active right viewport bound [mm]
+        isZoomed: false,       // True whenever [viewMin, viewMax] differs from [-span, +span]
+        wDet: 0.00,            // Scanning photodiode slit mask width w_det [mm] (0 = ideal point)
+        normMode: 'peak',      // 'peak' | 'coherent' | 'grating49'
+        gain: 1.0,             // Linear detector transimpedance amplification factor (0.2x..100x)
+        gamma: 0.45,           // 2D display perceptual power-law exponent
+        showEnvelope: true,    // Overlay single-slit sinc^2(alpha) diffraction factor
+        showInterf: false,     // Overlay multi-slit [sin(N*beta)/(N*sin(beta))]^2 array factor
+        showMinima: true,      // Mark analytical diffraction envelope zeros along baseline
+        showInset: true,       // Draw real-space aperture geometry mask inset on Figure 1
+        hoverY_mm: null,       // Synchronized transverse hover coordinate y [mm]
+        hoverZ_mm: 0.0         // Vertical screen coordinate z [mm] on Figure 1
+    };
+
+    // Interactive rubber-band drag-zoom state for Figure 2
+    const zoomDrag = {
+        active: false,
+        startPx: 0,
+        currentPx: 0
+    };
+
+    /**
+     * Aperture specifications from the PASCO OS-8442 / OS-8453 Precision Diffraction
+     * Slits wheels, augmented with integer missing-order and N = 6, 7 grating presets.
+     */
+    const HARDWARE_PRESETS = {
+        single: [
+            { label: 'a = 0.02 mm', a: 0.020, title: 'PASCO Single Slit: a = 0.020 mm' },
+            { label: 'a = 0.04 mm', a: 0.040, title: 'PASCO Single Slit: a = 0.040 mm' },
+            { label: 'a = 0.08 mm', a: 0.080, title: 'PASCO Single Slit: a = 0.080 mm' },
+            { label: 'a = 0.16 mm', a: 0.160, title: 'PASCO Single Slit: a = 0.160 mm' }
+        ],
+        double: [
+            { label: '0.04 / 0.25 mm (Optimal)', a: 0.040, d: 0.250, title: 'PASCO Double Slits: a = 0.040 mm, d = 0.250 mm (d/a = 6.25, optimal for HEXA-Beam regression)' },
+            { label: '0.04 / 0.50 mm (d/a=12.5)', a: 0.040, d: 0.500, title: 'PASCO Double Slits: a = 0.040 mm, d = 0.500 mm (d/a = 12.5)' },
+            { label: '0.08 / 0.25 mm (d/a=3.125)', a: 0.080, d: 0.250, title: 'PASCO Double Slits: a = 0.080 mm, d = 0.250 mm (d/a = 3.125)' },
+            { label: '0.08 / 0.50 mm (d/a=6.25)', a: 0.080, d: 0.500, title: 'PASCO Double Slits: a = 0.080 mm, d = 0.500 mm (d/a = 6.25)' },
+            { label: '0.04 / 0.24 mm (d/a = 6)', a: 0.040, d: 0.240, title: 'Textbook Integer Ratio: a = 0.040 mm, d = 0.240 mm (exact missing order at p = \u00B16, m = \u00B11)' },
+            { label: '0.05 / 0.20 mm (d/a = 4)', a: 0.050, d: 0.200, title: 'Textbook Integer Ratio: a = 0.050 mm, d = 0.200 mm (exact missing order at p = \u00B14, m = \u00B11)' }
+        ],
+        multi: [
+            { label: 'N = 2 (0.04 / 0.125)', a: 0.040, d: 0.125, N: 2, title: 'PASCO Multi-Slit Wheel: N = 2, a = 0.040 mm, d = 0.125 mm' },
+            { label: 'N = 3 (0.04 / 0.125)', a: 0.040, d: 0.125, N: 3, title: 'PASCO Multi-Slit Wheel: N = 3, a = 0.040 mm, d = 0.125 mm' },
+            { label: 'N = 4 (0.04 / 0.125)', a: 0.040, d: 0.125, N: 4, title: 'PASCO Multi-Slit Wheel: N = 4, a = 0.040 mm, d = 0.125 mm' },
+            { label: 'N = 5 (0.04 / 0.125)', a: 0.040, d: 0.125, N: 5, title: 'PASCO Multi-Slit Wheel: N = 5, a = 0.040 mm, d = 0.125 mm' },
+            { label: 'N = 6 (0.04 / 0.160)', a: 0.040, d: 0.160, N: 6, title: '6-Slit Grating Array: N = 6, a = 0.040 mm, d = 0.160 mm (4 subsidiary maxima)' },
+            { label: 'N = 7 (0.04 / 0.160)', a: 0.040, d: 0.160, N: 7, title: 'Pedrotti/Hecht 7-Slit Grating Array: N = 7, a = 0.040 mm, d = 0.160 mm (5 subsidiary maxima)' }
+        ],
+        circular: [
+            { label: 'D = 0.20 mm', a: 0.200, title: 'PASCO Circular Pinhole: D = 0.200 mm' },
+            { label: 'D = 0.40 mm', a: 0.400, title: 'PASCO Circular Pinhole: D = 0.400 mm' },
+            { label: 'D = 0.10 mm (Wide Airy)', a: 0.100, title: 'Fine Circular Pinhole: D = 0.100 mm (wide central Airy disk)' },
+            { label: 'D = 0.60 mm (Fine Rings)', a: 0.600, title: 'Large Circular Pinhole: D = 0.600 mm (tightly spaced concentric Airy rings)' }
+        ]
+    };
+
+    // ============================================================================
+    // 2. DOM ELEMENT REGISTRY
+    // ============================================================================
+
+    const els = {
+        typeSelect: document.getElementById('aperture-type'),
+        presetContainer: document.getElementById('aperture-presets'),
+        presetTitle: document.getElementById('preset-group-title'),
+
+        groupA: document.getElementById('group-a'),
+        labelA: document.getElementById('label-a'),
+        aRange: document.getElementById('a-range'),
+        aNum: document.getElementById('a-num'),
+
+        groupD: document.getElementById('group-d'),
+        dRange: document.getElementById('d-range'),
+        dNum: document.getElementById('d-num'),
+        overlapWarning: document.getElementById('overlap-warning'),
+
+        groupN: document.getElementById('group-n'),
+        nRange: document.getElementById('n-range'),
+        nNum: document.getElementById('n-num'),
+
+        lambdaRange: document.getElementById('lambda-range'),
+        lambdaNum: document.getElementById('lambda-num'),
+        lRange: document.getElementById('l-range'),
+        lNum: document.getElementById('l-num'),
+        spanRange: document.getElementById('span-range'),
+        spanNum: document.getElementById('span-num'),
+        wdetRange: document.getElementById('wdet-range'),
+        wdetNum: document.getElementById('wdet-num'),
+
+        normMode: document.getElementById('norm-mode'),
+        gainRange: document.getElementById('gain-range'),
+        gainNum: document.getElementById('gain-num'),
+        gammaRange: document.getElementById('gamma-range'),
+        gammaNum: document.getElementById('gamma-num'),
+
+        showEnvelope: document.getElementById('show-envelope'),
+        showInterf: document.getElementById('show-interf'),
+        showMinima: document.getElementById('show-minima'),
+        showInset: document.getElementById('show-inset'),
+        rowShowEnvelope: document.getElementById('row-show-envelope'),
+        rowShowInterf: document.getElementById('row-show-interf'),
+
+        metricRatio: document.getElementById('metric-ratio'),
+        labelMetricMin1: document.getElementById('label-metric-min1'),
+        metricEnvMin: document.getElementById('metric-env-min'),
+        labelMetricCWidth: document.getElementById('label-metric-cwidth'),
+        metricCentralWidth: document.getElementById('metric-central-width'),
+        metricSpacing: document.getElementById('metric-spacing'),
+        metricFwhm: document.getElementById('metric-fwhm'),
+        metricFringes: document.getElementById('metric-fringes'),
+        metricSubOrders: document.getElementById('metric-sub-orders'),
+        metricMissing: document.getElementById('metric-missing'),
+        metricMtf: document.getElementById('metric-mtf'),
+        metricFresnel: document.getElementById('metric-fresnel'),
+
+        canvas2d: document.getElementById('canvas2d'),
+        ctx2d: document.getElementById('canvas2d').getContext('2d'),
+        cursor2d: document.getElementById('cursor-2d'),
+
+        canvas1d: document.getElementById('canvas1d'),
+        ctx1d: document.getElementById('canvas1d').getContext('2d'),
+        cursor1d: document.getElementById('cursor-1d'),
+        btnResetZoom: document.getElementById('btn-reset-zoom')
+    };
+
+    // ============================================================================
+    // 3. MATHEMATICAL, OPTICAL DIFFRACTION & SENSOR CONVOLUTION ENGINE
+    // ============================================================================
+
+    /**
+     * Formats floating-point numbers with typographic minus signs (\u2212) and
+     * suppresses IEEE-754 negative-zero artifacts (-0.00 -> 0.00).
+     */
+    function formatNum(val, decimals = 2, forcePlus = false) {
+        const threshold = 0.5 * Math.pow(10, -decimals);
+        const clean = (Math.abs(val) < threshold) ? 0.0 : val;
+        const absStr = Math.abs(clean).toFixed(decimals);
+        if (clean < 0) return '\u2212' + absStr;
+        if (forcePlus) return '+' + absStr;
+        return absStr;
+    }
+
+    /**
+     * Safely parses and clamps numeric input values using Number.isFinite() so
+     * valid 0.00 values (e.g., w_det = 0.00 mm) are never falsy-replaced.
+     */
+    function readControlValue(inputEl, min, max, fallback) {
+        const parsed = parseFloat(inputEl.value);
+        if (!Number.isFinite(parsed)) return fallback;
+        return Math.max(min, Math.min(max, parsed));
+    }
+
+    /**
+     * Unnormalized cardinal sine function sinc(x) = sin(x) / x.
+     * Uses a 4th-order Maclaurin series near x = 0 to avoid catastrophic cancellation.
+     */
+    function sinc(x) {
+        const ax = Math.abs(x);
+        if (ax < 1e-5) {
+            const x2 = x * x;
+            return 1.0 - x2 / 6.0 + (x2 * x2) / 120.0;
+        }
+        return Math.sin(x) / x;
+    }
+
+    /**
+     * Normalized N-slit interference array factor: [ sin(N * beta) / (N * sin(beta)) ]^2.
+     * Resolves removable singularities at principal maxima (beta = p * pi) via L'Hopital limit 1.0.
+     */
+    function calcInterferenceFactor(beta, N) {
+        if (N <= 1) return 1.0;
+        const sinBeta = Math.sin(beta);
+        if (Math.abs(sinBeta) < 1e-7) {
+            return 1.0;
+        }
+        const ratio = Math.sin(N * beta) / (N * sinBeta);
+        return ratio * ratio;
+    }
+
+    /**
+     * Solves [sin(N * beta) / (N * sin(beta))]^2 = 0.5 on beta in (0, pi / N) via
+     * 32-step bisection to determine the exact dimensionless FWHM factor (2 * beta_HWHM / pi).
+     *   - N = 2: 0.500000 (exact cos^2(beta) FWHM = 0.500 * lambda * L / d)
+     *   - Large N: approaches 0.885893 / N
+     */
+    function calcExactGratingFWHMFactor(N) {
+        if (N <= 1) return SINC_FWHM_COEFF;
+        if (N === 2) return 0.5;
+        let lo = 0.0;
+        let hi = Math.PI / N;
+        for (let iter = 0; iter < 32; iter++) {
+            const mid = 0.5 * (lo + hi);
+            if (calcInterferenceFactor(mid, N) > 0.5) lo = mid;
+            else hi = mid;
+        }
+        const betaHalf = 0.5 * (lo + hi);
+        return (2.0 * betaHalf) / Math.PI;
+    }
+
+    /**
+     * First-Order Bessel Function of the First Kind, J_1(x).
+     * Evaluates Abramowitz & Stegun (1972) Section 9.4 polynomial approximations:
+     *   - Eq. 9.4.4 power-series polynomial on |x| <= 3 (|error| < 1.3e-8)
+     *   - Eq. 9.4.6 asymptotic modulus-phase expansion on |x| > 3 (|error| < 1.1e-8)
+     */
+    function BesselJ1(x) {
+        const ax = Math.abs(x);
+        if (ax < 1e-12) return 0.0;
+
+        let ans;
+        if (ax <= 3.0) {
+            const t = (ax / 3.0) * (ax / 3.0);
+            ans = ax * (0.5 + t * (-0.56249985 + t * (0.21093573 + t * (-0.03954289 +
+                  t * (0.00443319 + t * (-0.00031761 + 0.00001109 * t))))));
+        } else {
+            const u = 3.0 / ax;
+            const f1 = 0.79788456 + u * (0.00000156 + u * (0.01659667 + u * (0.00017105 +
+                       u * (-0.00249511 + u * (0.00113653 - 0.00020033 * u)))));
+            const theta1 = ax - 2.35619449 + u * (0.12499612 + u * (0.00005650 + u * (-0.00637879 +
+                           u * (0.00074348 + u * (0.00079824 - 0.00029166 * u)))));
+            ans = (f1 / Math.sqrt(ax)) * Math.cos(theta1);
+        }
+        return (x < 0.0) ? -ans : ans;
+    }
+
+    /**
+     * Normalized 2D circular Airy irradiance factor: [ 2 * J_1(gamma) / gamma ]^2.
+     * Approaches 1 - gamma^2 / 4 + 5 * gamma^4 / 192 as gamma -> 0.
+     */
+    function jincSquared(gamma) {
+        const ag = Math.abs(gamma);
+        if (ag < 1e-5) {
+            const g2 = ag * ag;
+            return 1.0 - 0.25 * g2 + (5.0 / 192.0) * g2 * g2;
+        }
+        const val = (2.0 * BesselJ1(ag)) / ag;
+        return val * val;
+    }
+
+    /**
+     * Returns the active coherent slit count N for the current geometry.
+     */
+    function getEffectiveSlitCount() {
+        if (state.type === 'single' || state.type === 'circular') return 1;
+        if (state.type === 'double') return 2;
+        return state.N;
+    }
+
+    /**
+     * Returns the characteristic minimum spatial feature width [meters] on the screen
+     * (grating peak-to-zero width lambda*L/(N*d) for N > 1, or lambda*L/a for N = 1),
+     * used for adaptive supersampling and multi-panel Gauss-Legendre subdivision.
+     */
+    function getMinFeatureMeters() {
+        const lam_m = state.lambda * 1e-9;
+        const L_m = state.L;
+        const a_m = state.a * 1e-3;
+        const d_m = state.d * 1e-3;
+        const N = getEffectiveSlitCount();
+        return (N > 1) ? (lam_m * L_m) / (N * d_m) : (lam_m * L_m) / a_m;
+    }
+
+    /**
+     * Evaluates ideal (unconvolved) Fraunhofer diffraction factors at screen coordinate r_m [meters]
+     * using exact non-paraxial flat-screen projection sin(theta) = r / (r^2 + L^2)^(1/2).
+     */
+    function evaluateOpticsAtCoordinate(r_m) {
+        const lam_m = state.lambda * 1e-9;
+        const L_m = state.L;
+        const a_m = state.a * 1e-3;
+        const d_m = state.d * 1e-3;
+
+        const sinTheta = r_m / Math.sqrt(r_m * r_m + L_m * L_m);
+
+        if (state.type === 'circular') {
+            const gamma = (Math.PI * a_m * sinTheta) / lam_m;
+            const airy = jincSquared(gamma);
+            return {
+                totalPeakNorm: airy,
+                totalCoherent: airy,
+                envNorm: airy,
+                interfNorm: 1.0,
+                alpha: gamma,
+                beta: 0.0,
+                gamma: gamma
+            };
+        }
+
+        const N = getEffectiveSlitCount();
+        const alpha = (Math.PI * a_m * sinTheta) / lam_m;
+        const beta = (N > 1) ? (Math.PI * d_m * sinTheta) / lam_m : 0.0;
+
+        const envNorm = Math.pow(sinc(alpha), 2);
+        const interfNorm = calcInterferenceFactor(beta, N);
+        const totalPeakNorm = envNorm * interfNorm;
+        const totalCoherent = (N * N) * totalPeakNorm;
+
+        return {
+            totalPeakNorm,
+            totalCoherent,
+            envNorm,
+            interfNorm,
+            alpha,
+            beta,
+            gamma: 0.0
+        };
+    }
+
+    /**
+     * Evaluates the spatially convolved detector irradiance I_meas(y) over the finite
+     * photodiode slit mask [y - w_det/2, y + w_det/2] via composite 16-point Gauss-Legendre
+     * quadrature. Automatically subdivides wide masks spanning multiple narrow grating orders.
+     */
+    function evaluateMeasuredAtCoordinate(y_m) {
+        const wDet_m = state.wDet * 1e-3;
+        const N = getEffectiveSlitCount();
+        if (wDet_m < 1e-7) {
+            const opt = evaluateOpticsAtCoordinate(y_m);
+            return {
+                peakNorm: opt.totalPeakNorm,
+                coherent: opt.totalCoherent
+            };
+        }
+
+        const minFeat_m = Math.max(1e-6, getMinFeatureMeters());
+        const numPanels = Math.max(1, Math.min(24, Math.ceil(wDet_m / minFeat_m)));
+        const panelWidth = wDet_m / numPanels;
+        const leftEdge = y_m - 0.5 * wDet_m;
+
+        let integralSum = 0.0;
+        for (let p = 0; p < numPanels; p++) {
+            const pMid = leftEdge + (p + 0.5) * panelWidth;
+            const pHalf = 0.5 * panelWidth;
+            let localSum = 0.0;
+            for (let k = 0; k < 16; k++) {
+                const sampleY = pMid + pHalf * GL16_NODES[k];
+                localSum += GL16_WEIGHTS[k] * evaluateOpticsAtCoordinate(sampleY).totalPeakNorm;
+            }
+            integralSum += 0.5 * localSum;
+        }
+
+        const avgPeakNorm = integralSum / numPanels;
+        return {
+            peakNorm: avgPeakNorm,
+            coherent: (N * N) * avgPeakNorm
+        };
+    }
+
+    /**
+     * Converts angular sine sin(theta) into exact flat-screen lateral coordinate y [mm].
+     */
+    function sinThetaToLateralMM(sinTheta, L_m) {
+        if (sinTheta >= 0.9999) return Infinity;
+        return (L_m * sinTheta / Math.sqrt(1.0 - sinTheta * sinTheta)) * 1000.0;
+    }
+
+    /**
+     * Euclidean Greatest Common Divisor for irreducible coprime missing-order ratios d/a = p/m.
+     */
+    function gcd(a, b) {
+        let x = Math.abs(Math.round(a));
+        let y = Math.abs(Math.round(b));
+        while (y !== 0) {
+            const t = y;
+            y = x % y;
+            x = t;
+        }
+        return x || 1;
+    }
+
+    /**
+     * Piecewise spectral wavelength (380-750 nm) to perceptual sRGB [R, G, B] mapping (0-255)
+     * with photopic roll-off near UV and NIR spectral boundaries.
+     */
+    function wavelengthToRGB(wavelength) {
+        let R = 0.0, G = 0.0, B = 0.0, factor = 1.0;
+        const wl = Number(wavelength);
+
+        if (wl >= 380 && wl < 440) {
+            R = -(wl - 440) / (440 - 380);
+            G = 0.0;
+            B = 1.0;
+        } else if (wl >= 440 && wl < 490) {
+            R = 0.0;
+            G = (wl - 440) / (490 - 440);
+            B = 1.0;
+        } else if (wl >= 490 && wl < 510) {
+            R = 0.0;
+            G = 1.0;
+            B = -(wl - 510) / (510 - 490);
+        } else if (wl >= 510 && wl < 580) {
+            R = (wl - 510) / (580 - 510);
+            G = 1.0;
+            B = 0.0;
+        } else if (wl >= 580 && wl < 645) {
+            R = 1.0;
+            G = -(wl - 645) / (645 - 580);
+            B = 0.0;
+        } else if (wl >= 645 && wl <= 750) {
+            R = 1.0;
+            G = 0.0;
+            B = 0.0;
+        }
+
+        if (wl >= 380 && wl < 420) {
+            factor = 0.35 + 0.65 * (wl - 380) / (420 - 380);
+        } else if (wl > 700 && wl <= 750) {
+            factor = 0.35 + 0.65 * (750 - wl) / (750 - 700);
+        }
+
+        return [
+            Math.max(0, Math.min(255, Math.round(255 * R * factor))),
+            Math.max(0, Math.min(255, Math.round(255 * G * factor))),
+            Math.max(0, Math.min(255, Math.round(255 * B * factor)))
+        ];
+    }
+
+    // ============================================================================
+    // 4. HARDWARE PRESETS, ACTIVE HIGHLIGHTING & METROLOGICAL DIAGNOSTICS
+    // ============================================================================
+
+    function rebuildHardwarePresetButtons() {
+        const presets = HARDWARE_PRESETS[state.type] || [];
+        els.presetContainer.innerHTML = '';
+
+        const titles = {
+            single: 'Single-Slit Presets:',
+            double: 'Double-Slit Presets:',
+            multi: 'Multi-Slit Wheel & Grating Presets:',
+            circular: 'Circular Pinhole Presets:'
+        };
+        els.presetTitle.textContent = titles[state.type];
+
+        presets.forEach(p => {
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'preset-btn aperture-preset-btn';
+            btn.textContent = p.label;
+            btn.title = p.title;
+            btn.dataset.a = p.a;
+            if (p.d !== undefined) btn.dataset.d = p.d;
+            if (p.N !== undefined) btn.dataset.n = p.N;
+
+            btn.addEventListener('click', () => {
+                if (p.a !== undefined) {
+                    state.a = p.a;
+                    els.aNum.value = p.a.toFixed(3);
+                    els.aRange.value = p.a;
+                }
+                if (p.d !== undefined) {
+                    state.d = p.d;
+                    els.dNum.value = p.d.toFixed(3);
+                    els.dRange.value = p.d;
+                }
+                if (p.N !== undefined) {
+                    state.N = p.N;
+                    els.nNum.value = p.N;
+                    els.nRange.value = p.N;
+                }
+                updateSimulation(null, true);
+            });
+            els.presetContainer.appendChild(btn);
+        });
+    }
+
+    /**
+     * Synchronizes the .active visual state across all preset button groups
+     * (aperture wheel, slit count N, laser wavelength, bench distance L, sensor slit w_det, gain).
+     */
+    function syncPresetHighlights() {
+        document.querySelectorAll('.aperture-preset-btn').forEach(btn => {
+            const matchA = Math.abs(state.a - parseFloat(btn.dataset.a)) < 1e-4;
+            const matchD = (btn.dataset.d === undefined) || (Math.abs(state.d - parseFloat(btn.dataset.d)) < 1e-4);
+            const matchN = (btn.dataset.n === undefined) || (state.N === parseInt(btn.dataset.n, 10));
+            btn.classList.toggle('active', matchA && matchD && matchN);
+        });
+
+        document.querySelectorAll('.n-preset-btn').forEach(btn => {
+            btn.classList.toggle('active', state.N === parseInt(btn.dataset.n, 10));
+        });
+
+        document.querySelectorAll('.wl-preset-btn').forEach(btn => {
+            btn.classList.toggle('active', Math.abs(state.lambda - parseFloat(btn.dataset.wl)) < 0.05);
+        });
+
+        document.querySelectorAll('.l-preset-btn').forEach(btn => {
+            btn.classList.toggle('active', Math.abs(state.L - parseFloat(btn.dataset.l)) < 0.005);
+        });
+
+        document.querySelectorAll('.wdet-preset-btn').forEach(btn => {
+            btn.classList.toggle('active', Math.abs(state.wDet - parseFloat(btn.dataset.wdet)) < 0.005);
+        });
+
+        document.querySelectorAll('.gain-preset-btn').forEach(btn => {
+            btn.classList.toggle('active', Math.abs(state.gain - parseFloat(btn.dataset.gain)) < 0.05);
+        });
+    }
+
+    /**
+     * Evaluates and populates all 10 live diagnostic readouts in .metrics-box.
+     */
+    function updateMetricsPanel() {
+        const lam_m = state.lambda * 1e-9;
+        const L_m = state.L;
+        const a_m = state.a * 1e-3;
+        const d_m = state.d * 1e-3;
+        const N = getEffectiveSlitCount();
+
+        // Full-aperture Fresnel Number N_F = (W_ap / 2)^2 / (lambda * L)
+        // Uses outer array span W_ap = (N - 1)*d + a for multi-slit arrays so near-field
+        // quadratic phase sagitta across wide gratings is properly diagnosed.
+        const fullAperture_m = (N > 1) ? ((N - 1) * d_m + a_m) : a_m;
+        const Nf = Math.pow(0.5 * fullAperture_m, 2) / (lam_m * L_m);
+        const regimeStr = (Nf < 0.05) ? ' (Far-Field)' : (Nf < 0.5) ? ' (Quasi-Far)' : ' (Fresnel!)';
+        els.metricFresnel.textContent = (Nf < 10 ? Nf.toFixed(4) : Nf.toFixed(2)) + regimeStr;
+
+        if (state.type === 'circular') {
+            els.labelMetricMin1.innerHTML = 'Airy Disk Radius (<i>r</i><sub>Airy</sub>):';
+            els.labelMetricCWidth.innerHTML = 'Airy Disk Diameter (2<i>r</i><sub>Airy</sub>):';
+
+            const sinThetaAiry = AIRY_COEFF * (lam_m / a_m);
+            const rAiry_mm = sinThetaToLateralMM(sinThetaAiry, L_m);
+            els.metricEnvMin.textContent = rAiry_mm.toFixed(2) + ' mm';
+            els.metricCentralWidth.textContent = (2.0 * rAiry_mm).toFixed(2) + ' mm';
+
+            const sinThetaHWHM = 0.5 * AIRY_FWHM_COEFF * (lam_m / a_m);
+            const fwhmAiry_mm = 2.0 * sinThetaToLateralMM(sinThetaHWHM, L_m);
+
+            els.metricRatio.textContent = 'N/A (2D Circular)';
+            els.metricSpacing.textContent = 'N/A (Bessel J\u2081 Rings)';
+            els.metricFwhm.textContent = fwhmAiry_mm.toFixed(2) + ' mm';
+            els.metricFringes.textContent = '1 (Central Airy Disk)';
+            els.metricSubOrders.textContent = 'Concentric Rings (J\u2082 = 0)';
+            els.metricMissing.textContent = 'None (Continuous 2D)';
+
+            if (state.wDet < 1e-5) {
+                els.metricMtf.textContent = '100.0% (Ideal Point)';
+            } else {
+                const axialRetention = evaluateMeasuredAtCoordinate(0.0).peakNorm * 100.0;
+                els.metricMtf.textContent = `${axialRetention.toFixed(1)}% (Peak Signal)`;
+            }
+            return;
+        }
+
+        // Rectangular Slit Modes ('single', 'double', 'multi')
+        els.labelMetricMin1.innerHTML = '1st Diff. Minimum (<i>y</i><sub>min,1</sub>):';
+        els.labelMetricCWidth.innerHTML = 'Central Lobe Width (2<i>y</i><sub>min,1</sub>):';
+
+        const sinThetaMin1 = lam_m / a_m;
+        const yMin1_mm = sinThetaToLateralMM(sinThetaMin1, L_m);
+        els.metricEnvMin.textContent = yMin1_mm.toFixed(2) + ' mm';
+        els.metricCentralWidth.textContent = (2.0 * yMin1_mm).toFixed(2) + ' mm';
+
+        if (N === 1) {
+            const sinThetaSingleHWHM = 0.5 * SINC_FWHM_COEFF * (lam_m / a_m);
+            const singleFwhm_mm = 2.0 * sinThetaToLateralMM(sinThetaSingleHWHM, L_m);
+
+            els.metricRatio.textContent = 'N/A (Single Slit)';
+            els.metricSpacing.textContent = 'N/A (No Interference)';
+            els.metricFwhm.textContent = singleFwhm_mm.toFixed(2) + ' mm';
+            els.metricFringes.textContent = '1 (Central Diff. Lobe)';
+            els.metricSubOrders.textContent = 'None (N = 1)';
+            els.metricMissing.textContent = 'None (N = 1)';
+
+            if (state.wDet < 1e-5) {
+                els.metricMtf.textContent = '100.0% (Ideal Point)';
+            } else {
+                const axialRetention = evaluateMeasuredAtCoordinate(0.0).peakNorm * 100.0;
+                els.metricMtf.textContent = `${axialRetention.toFixed(1)}% (Peak Signal)`;
+            }
+        } else {
+            const ratio = state.d / state.a;
+            els.metricRatio.textContent = ratio.toFixed(3);
+
+            const sinThetaOrder1 = lam_m / d_m;
+            const spacing_mm = sinThetaToLateralMM(sinThetaOrder1, L_m);
+            els.metricSpacing.textContent = spacing_mm.toFixed(2) + ' mm';
+
+            const fwhmFactor = calcExactGratingFWHMFactor(N);
+            const sinThetaInterfHWHM = 0.5 * fwhmFactor * (lam_m / d_m);
+            const fwhm_mm = 2.0 * sinThetaToLateralMM(sinThetaInterfHWHM, L_m);
+            els.metricFwhm.textContent = fwhm_mm.toFixed(3) + ' mm';
+
+            const maxP = Math.max(0, Math.ceil(ratio - 1e-9) - 1);
+            const totalFringes = 2 * maxP + 1;
+            els.metricFringes.textContent = `${totalFringes} (p = 0..\u00B1${maxP})`;
+
+            els.metricSubOrders.textContent = `${N - 2} max / ${N - 1} min`;
+
+            const d_int = Math.round(state.d * 1000);
+            const a_int = Math.round(state.a * 1000);
+            const div = gcd(d_int, a_int);
+            const p_miss = d_int / div;
+            const m_miss = a_int / div;
+
+            if (p_miss <= 40) {
+                els.metricMissing.textContent = `p = \u00B1${p_miss} (at m = \u00B1${m_miss})`;
+            } else {
+                els.metricMissing.textContent = `p = \u00B1${p_miss} (m = \u00B1${m_miss}, High)`;
+            }
+
+            // Rectangular slit Modulation Transfer Function at carrier period Delta_y:
+            // MTF = |sinc(pi * w_det / Delta_y)|; negative sinc indicates spurious contrast inversion.
+            if (state.wDet < 1e-5) {
+                els.metricMtf.textContent = '100.0% (Ideal Point)';
+            } else {
+                const rawMtf = sinc(Math.PI * (state.wDet / spacing_mm));
+                const mtfPct = Math.abs(rawMtf) * 100.0;
+                let tag = '';
+                if (mtfPct < 1.5) tag = ' (Washout!)';
+                else if (rawMtf < 0) tag = ' (Inverted!)';
+                else if (mtfPct >= 90.0) tag = ' (High)';
+                els.metricMtf.textContent = `${mtfPct.toFixed(1)}%${tag}`;
+            }
+        }
+    }
+
+    // ============================================================================
+    // 5. CANVAS 1: 2D FAR-FIELD SCREEN & REAL-SPACE APERTURE MASK INSET
+    // ============================================================================
+
+    /**
+     * Draws a calibrated schematic inset of the physical aperture mask (slits or pinhole)
+     * in the top-left corner of Figure 1 using stepped field-of-view auto-ranging so
+     * slider changes visibly widen, separate, or multiply the slits in real space.
+     */
+    function drawApertureMaskInset(ctx, leftPx, topPx, rgb) {
+        const cardW = 156;
+        const cardH = 92;
+        const maskX = leftPx + 10;
+        const maskY = topPx + 22;
+        const maskW = cardW - 20;
+        const maskH = 44;
+
+        ctx.save();
+        ctx.fillStyle = 'rgba(13, 18, 28, 0.86)';
+        ctx.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx.lineWidth = 1;
+        ctx.fillRect(leftPx, topPx, cardW, cardH);
+        ctx.strokeRect(leftPx, topPx, cardW, cardH);
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.font = 'bold 10.5px "Segoe UI", Tahoma, sans-serif';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText('Aperture Mask (Real Space)', leftPx + 8, topPx + 5);
+
+        // Opaque aperture foil background
+        ctx.fillStyle = '#1e293b';
+        ctx.strokeStyle = '#475569';
+        ctx.fillRect(maskX, maskY, maskW, maskH);
+        ctx.strokeRect(maskX, maskY, maskW, maskH);
+
+        const N = getEffectiveSlitCount();
+        const outerSpan_mm = (N > 1) ? ((N - 1) * state.d + state.a) : state.a;
+
+        // Stepped physical field-of-view [mm] so slit adjustments scale naturally within each range
+        let fov_mm = 0.50;
+        let bar_mm = 0.10;
+        if (outerSpan_mm > 2.60) {
+            fov_mm = 10.50;
+            bar_mm = 2.00;
+        } else if (outerSpan_mm > 1.05) {
+            fov_mm = 3.00;
+            bar_mm = 0.50;
+        } else if (outerSpan_mm > 0.42) {
+            fov_mm = 1.20;
+            bar_mm = 0.25;
+        }
+
+        const pxPerMM = maskW / fov_mm;
+        const cx = maskX + 0.5 * maskW;
+        const cy = maskY + 0.5 * maskH;
+
+        // Blend laser sRGB color with 35% white so deep-violet/red apertures stay vivid against slate
+        const fillR = Math.round(0.65 * rgb[0] + 0.35 * 255);
+        const fillG = Math.round(0.65 * rgb[1] + 0.35 * 255);
+        const fillB = Math.round(0.65 * rgb[2] + 0.35 * 255);
+        ctx.fillStyle = `rgb(${fillR}, ${fillG}, ${fillB})`;
+
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(maskX + 1, maskY + 1, maskW - 2, maskH - 2);
+        ctx.clip();
+
+        if (state.type === 'circular') {
+            const radiusPx = Math.max(1.5, 0.5 * state.a * pxPerMM);
+            ctx.beginPath();
+            ctx.arc(cx, cy, radiusPx, 0, 2.0 * Math.PI);
+            ctx.fill();
+        } else {
+            const slitW_px = Math.max(1.3, state.a * pxPerMM);
+            const slitH_px = maskH - 10;
+            for (let k = 0; k < N; k++) {
+                const offset_mm = (k - 0.5 * (N - 1)) * state.d;
+                const sx = cx + offset_mm * pxPerMM - 0.5 * slitW_px;
+                ctx.fillRect(sx, cy - 0.5 * slitH_px, slitW_px, slitH_px);
+            }
+        }
+        ctx.restore();
+
+        // Scale bar inside bottom-right of mask foil
+        const barPx = bar_mm * pxPerMM;
+        const bx2 = maskX + maskW - 5;
+        const bx1 = bx2 - barPx;
+        const by = maskY + maskH - 5;
+        ctx.strokeStyle = 'rgba(241, 245, 249, 0.85)';
+        ctx.lineWidth = 1.4;
+        ctx.beginPath();
+        ctx.moveTo(bx1, by);
+        ctx.lineTo(bx2, by);
+        ctx.moveTo(bx1, by - 2);
+        ctx.lineTo(bx1, by + 2);
+        ctx.moveTo(bx2, by - 2);
+        ctx.lineTo(bx2, by + 2);
+        ctx.stroke();
+
+        // Footer specification summary
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = '10px Consolas, monospace';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'bottom';
+        let specText = '';
+        if (state.type === 'circular') {
+            specText = `D=${state.a.toFixed(2)}mm | bar=${bar_mm}mm`;
+        } else if (N === 1) {
+            specText = `a=${state.a.toFixed(3)}mm | bar=${bar_mm}mm`;
+        } else {
+            specText = `N=${N} a=${state.a.toFixed(2)} d=${state.d.toFixed(2)}`;
+        }
+        ctx.fillText(specText, leftPx + 8, topPx + cardH - 5);
+        ctx.restore();
+    }
+
+    /**
+     * Renders Figure 1: 2D Far-Field Observation Screen Simulation.
+     *   - Uses a precomputed, pixel-anti-aliased 1D radial lookup table in Circular mode.
+     *   - Uses adaptive multi-sample horizontal quadrature (up to 64 sub-samples/px) in 1D slit modes.
+     */
+    function render2DCanvas() {
+        const canvas = els.canvas2d;
+        const ctx = els.ctx2d;
+        const width = canvas.width;
+        const height = canvas.height;
+
+        const padLeft = PLOT_PAD_LEFT;
+        const padRight = PLOT_PAD_RIGHT;
+        const plotW = width - padLeft - padRight;
+        const topMargin = 8;
+        const rulerY = height - 18;
+        const activeBottom = rulerY - 4;
+
+        const imgData = ctx.createImageData(width, height);
+        const data = imgData.data;
+
+        const rgb = wavelengthToRGB(state.lambda);
+        const viewMin_m = state.viewMin * 1e-3;
+        const viewMax_m = state.viewMax * 1e-3;
+        const viewSpan_m = viewMax_m - viewMin_m;
+        const metersPerPx = viewSpan_m / plotW;
+        const gamma = state.gamma;
+        const gain = state.gain;
+
+        for (let i = 0; i < data.length; i += 4) {
+            data[i] = 6;
+            data[i + 1] = 7;
+            data[i + 2] = 10;
+            data[i + 3] = 255;
+        }
+
+        if (state.type === 'circular') {
+            const centerPy = (topMargin + activeBottom) * 0.5;
+            const maxZ_m = (centerPy - topMargin) * metersPerPx;
+            const maxAbsY_m = Math.max(Math.abs(viewMin_m), Math.abs(viewMax_m));
+            const maxCornerR_m = Math.sqrt(maxAbsY_m * maxAbsY_m + maxZ_m * maxZ_m) + 2.0 * metersPerPx;
+
+            // Precompute 1D radial Airy lookup table with sub-pixel boxcar anti-aliasing
+            const minFeat_m = getMinFeatureMeters();
+            const rawStep_m = Math.min(metersPerPx * 0.25, minFeat_m * 0.04);
+            const lutLen = Math.min(24000, Math.max(2048, Math.ceil(maxCornerR_m / Math.max(1e-7, rawStep_m)) + 2));
+            const dr_m = maxCornerR_m / (lutLen - 1);
+            const invDr = 1.0 / dr_m;
+
+            const rawLUT = new Float32Array(lutLen);
+            for (let k = 0; k < lutLen; k++) {
+                rawLUT[k] = evaluateOpticsAtCoordinate(k * dr_m).totalPeakNorm;
+            }
+
+            // Smooth LUT across 1 pixel footprint when Airy rings are finer than pixel pitch
+            const halfWin = Math.min(16, Math.floor((0.5 * metersPerPx) * invDr));
+            const airyLUT = new Float32Array(lutLen);
+            if (halfWin >= 1) {
+                for (let k = 0; k < lutLen; k++) {
+                    const k0 = Math.max(0, k - halfWin);
+                    const k1 = Math.min(lutLen - 1, k + halfWin);
+                    let s = 0.0;
+                    for (let j = k0; j <= k1; j++) s += rawLUT[j];
+                    airyLUT[k] = s / (k1 - k0 + 1);
+                }
+            } else {
+                airyLUT.set(rawLUT);
+            }
+
+            for (let py = topMargin; py <= activeBottom; py++) {
+                const z_m = (centerPy - py) * metersPerPx;
+                const z2 = z_m * z_m;
+
+                for (let px = padLeft; px <= width - padRight; px++) {
+                    const normX = (px - padLeft) / plotW;
+                    const y_m = viewMin_m + normX * viewSpan_m;
+                    const r_m = Math.sqrt(y_m * y_m + z2);
+
+                    const fIdx = Math.min(lutLen - 1.001, r_m * invDr);
+                    const k0 = fIdx | 0;
+                    const frac = fIdx - k0;
+                    const interpI = airyLUT[k0] + frac * (airyLUT[k0 + 1] - airyLUT[k0]);
+
+                    const scaled = Math.min(1.0, Math.max(0.0, interpI * gain));
+                    const bright = Math.pow(scaled, gamma);
+
+                    const idx = (py * width + px) * 4;
+                    data[idx]     = Math.round(rgb[0] * bright);
+                    data[idx + 1] = Math.round(rgb[1] * bright);
+                    data[idx + 2] = Math.round(rgb[2] * bright);
+                    data[idx + 3] = 255;
+                }
+            }
+        } else {
+            // 1D Slit Diffraction with adaptive sub-pixel horizontal anti-aliasing
+            const centerPy = (topMargin + activeBottom) * 0.5;
+            const waistPx = (activeBottom - topMargin) * 0.42;
+
+            const vertProfile = new Float32Array(height);
+            for (let py = topMargin; py <= activeBottom; py++) {
+                const dz = (py - centerPy) / waistPx;
+                vertProfile[py] = Math.exp(-dz * dz * 1.45);
+            }
+
+            const minFeat_m = Math.max(1e-7, getMinFeatureMeters());
+            const numSub = Math.max(5, Math.min(64, Math.ceil((metersPerPx / minFeat_m) * 10)));
+            const invSub = 1.0 / numSub;
+
+            for (let px = padLeft; px <= width - padRight; px++) {
+                let sumI = 0.0;
+                for (let s = 0; s < numSub; s++) {
+                    const subOffset = (s + 0.5) * invSub - 0.5;
+                    const normX = (px + subOffset - padLeft) / plotW;
+                    const y_m = viewMin_m + normX * viewSpan_m;
+                    sumI += evaluateOpticsAtCoordinate(y_m).totalPeakNorm;
+                }
+                const avgI = sumI * invSub;
+                const scaled = Math.min(1.0, Math.max(0.0, avgI * gain));
+                const horizBright = Math.pow(scaled, gamma);
+
+                for (let py = topMargin; py <= activeBottom; py++) {
+                    const b = horizBright * vertProfile[py];
+                    const idx = (py * width + px) * 4;
+                    data[idx]     = Math.round(rgb[0] * b);
+                    data[idx + 1] = Math.round(rgb[1] * b);
+                    data[idx + 2] = Math.round(rgb[2] * b);
+                    data[idx + 3] = 255;
+                }
+            }
+        }
+
+        ctx.putImageData(imgData, 0, 0);
+
+        // Viewport frame and calibrated millimeter ruler
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.22)';
+        ctx.lineWidth = 1;
+        ctx.strokeRect(padLeft, topMargin, plotW, activeBottom - topMargin);
+
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+        ctx.font = '11px Consolas, monospace';
+
+        ctx.beginPath();
+        ctx.moveTo(padLeft, rulerY);
+        ctx.lineTo(width - padRight, rulerY);
+        ctx.stroke();
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        ctx.fillText('y [mm]', padLeft - 8, rulerY + 6);
+
+        const viewSpan_mm = state.viewMax - state.viewMin;
+        const tickDecimals = (viewSpan_mm < 2.5) ? 2 : 1;
+        const numTicks = 10;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        for (let i = 0; i <= numTicks; i++) {
+            const px = padLeft + (i / numTicks) * plotW;
+            const val_mm = state.viewMin + (i / numTicks) * viewSpan_mm;
+            ctx.beginPath();
+            ctx.moveTo(px, rulerY - 3);
+            ctx.lineTo(px, rulerY + 3);
+            ctx.stroke();
+            ctx.fillText(formatNum(val_mm, tickDecimals), px, rulerY + 4);
+        }
+
+        // Optical axis centerlines (y = 0 vertical if visible in viewport, z = 0 horizontal)
+        const zeroPy = (topMargin + activeBottom) * 0.5;
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
+        ctx.setLineDash([3, 4]);
+        ctx.beginPath();
+        if (state.viewMin <= 0.0 && state.viewMax >= 0.0) {
+            const zeroPx = padLeft + ((0.0 - state.viewMin) / viewSpan_mm) * plotW;
+            ctx.moveTo(zeroPx, topMargin);
+            ctx.lineTo(zeroPx, activeBottom);
+        }
+        ctx.moveTo(padLeft, zeroPy);
+        ctx.lineTo(width - padRight, zeroPy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        // Real-Space Aperture Mask Inset in top-left corner
+        if (state.showInset) {
+            drawApertureMaskInset(ctx, padLeft + 10, topMargin + 8, rgb);
+        }
+
+        // Synchronized hover reticle
+        if (state.hoverY_mm !== null && state.hoverY_mm >= state.viewMin && state.hoverY_mm <= state.viewMax) {
+            const hPx = padLeft + ((state.hoverY_mm - state.viewMin) / viewSpan_mm) * plotW;
+            ctx.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(hPx, topMargin);
+            ctx.lineTo(hPx, rulerY);
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+    }
+
+    // ============================================================================
+    // 6. CANVAS 2: 1D IRRADIANCE PROFILE, SLIT CONVOLUTION & INTERACTIVE ZOOM
+    // ============================================================================
+
+    /**
+     * Chooses clean integer-friendly Y-axis tick divisions for Peak, Coherent N^2,
+     * and Fixed Max = 49 scaling modes.
+     */
+    function getYAxisTickCount(N) {
+        if (state.normMode === 'grating49') return 7; // 0, 7, 14, 21, 28, 35, 42, 49
+        if (state.normMode === 'coherent') {
+            if (N === 7) return 7; // 0..49 by 7
+            if (N === 6) return 6; // 0..36 by 6
+            if (N === 5) return 5; // 0..25 by 5
+            if (N === 4 || N === 2) return 4; // 0..16 by 4, or 0..4 by 1
+            if (N === 3) return 6; // 0..9 by 1.5
+        }
+        return 5;
+    }
+
+    /**
+     * Renders Figure 2: Quantitative 1D Irradiance Scan I(y) vs. Lateral Position y.
+     */
+    function render1DCanvas() {
+        const canvas = els.canvas1d;
+        const ctx = els.ctx1d;
+        const width = canvas.width;
+        const height = canvas.height;
+
+        const padLeft = PLOT_PAD_LEFT;
+        const padRight = PLOT_PAD_RIGHT;
+        const padTop = 24;
+        const padBottom = 42;
+        const plotW = width - padLeft - padRight;
+        const plotH = height - padTop - padBottom;
+        const zeroPy = padTop + plotH;
+
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, width, height);
+
+        const N = getEffectiveSlitCount();
+        const baseScale = (state.normMode === 'grating49') ? 49.0 :
+                          (state.normMode === 'coherent') ? (N * N) : 1.0;
+        const peakOptical = (state.normMode === 'peak') ? 1.0 : (N * N);
+        const yMax = baseScale * 1.06;
+
+        const viewSpan_mm = state.viewMax - state.viewMin;
+        const viewMin_m = state.viewMin * 1e-3;
+        const viewMax_m = state.viewMax * 1e-3;
+        const viewSpan_m = viewMax_m - viewMin_m;
+
+        // 1. Background Coordinate Grid
+        ctx.strokeStyle = '#edf2f7';
+        ctx.lineWidth = 1;
+        const xTicks = 10;
+        const yTicks = getYAxisTickCount(N);
+
+        for (let i = 0; i <= xTicks; i++) {
+            const px = padLeft + (i / xTicks) * plotW;
+            ctx.beginPath();
+            ctx.moveTo(px, padTop);
+            ctx.lineTo(px, zeroPy);
+            ctx.stroke();
+        }
+        for (let j = 0; j <= yTicks; j++) {
+            const py = zeroPy - (j / yTicks) * (baseScale / yMax) * plotH;
+            ctx.beginPath();
+            ctx.moveTo(padLeft, py);
+            ctx.lineTo(padLeft + plotW, py);
+            ctx.stroke();
+        }
+
+        // 2. Optical Axis Centerline (y = 0) & Plot Frame
+        if (state.viewMin <= 0.0 && state.viewMax >= 0.0) {
+            const zeroPx = padLeft + ((0.0 - state.viewMin) / viewSpan_mm) * plotW;
+            ctx.strokeStyle = '#cbd5e1';
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(zeroPx, padTop);
+            ctx.lineTo(zeroPx, zeroPy);
+            ctx.stroke();
+        }
+
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(padLeft, padTop, plotW, plotH);
+
+        // 3. Calibrated X & Y Axis Ticks and Titles
+        const xDecimals = (viewSpan_mm < 2.5) ? 2 : 1;
+        ctx.fillStyle = '#334155';
+        ctx.font = '11.5px Consolas, monospace';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+
+        for (let i = 0; i <= xTicks; i++) {
+            const px = padLeft + (i / xTicks) * plotW;
+            const val_mm = state.viewMin + (i / xTicks) * viewSpan_mm;
+            ctx.beginPath();
+            ctx.moveTo(px, zeroPy);
+            ctx.lineTo(px, zeroPy + 5);
+            ctx.stroke();
+            ctx.fillText(formatNum(val_mm, xDecimals), px, zeroPy + 7);
+        }
+
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let j = 0; j <= yTicks; j++) {
+            const valY = (j / yTicks) * baseScale;
+            const py = zeroPy - (valY / yMax) * plotH;
+            ctx.beginPath();
+            ctx.moveTo(padLeft - 5, py);
+            ctx.lineTo(padLeft, py);
+            ctx.stroke();
+            const isInt = Math.abs(valY - Math.round(valY)) < 1e-6;
+            const labelStr = (baseScale >= 4.0 && isInt) ? Math.round(valY).toString() :
+                             (baseScale >= 4.0) ? valY.toFixed(1) : valY.toFixed(2);
+            ctx.fillText(labelStr, padLeft - 8, py);
+        }
+
+        ctx.font = 'bold 12px "Segoe UI", Tahoma, sans-serif';
+        ctx.fillStyle = '#1e293b';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        const xTitle = state.isZoomed
+            ? `Lateral Screen Coordinate y [mm]  (Zoomed Window: ${formatNum(state.viewMin, 2)} to ${formatNum(state.viewMax, 2)} mm)`
+            : 'Lateral Screen Coordinate y [mm]';
+        ctx.fillText(xTitle, padLeft + 0.5 * plotW, height - 4);
+
+        ctx.save();
+        ctx.translate(15, padTop + 0.5 * plotH);
+        ctx.rotate(-Math.PI / 2);
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        let yAxisTitle = 'Peak-Normalized Irradiance I(y) / I(0)';
+        if (state.normMode === 'coherent') {
+            yAxisTitle = 'Relative Irradiance I(y) / I\u2080 (Coherent N\u00B2 Scale)';
+        } else if (state.normMode === 'grating49') {
+            yAxisTitle = 'Relative Irradiance I(y) / I\u2080 (Fixed Max = 49)';
+        }
+        ctx.fillText(yAxisTitle, 0, 0);
+        ctx.restore();
+
+        // Clip interior plotting canvas
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(padLeft, padTop, plotW, plotH);
+        ctx.clip();
+
+        // 4. Single-Slit Reference Line (I / I_0 = 1.0) in Coherent / Grating49 Modes when N > 1
+        if (state.normMode !== 'peak' && N > 1) {
+            const refVal = 1.0 * state.gain;
+            const refPy = zeroPy - (refVal / yMax) * plotH;
+            if (refPy >= padTop && refPy <= zeroPy) {
+                ctx.strokeStyle = 'rgba(22, 160, 133, 0.68)';
+                ctx.lineWidth = 1.2;
+                ctx.setLineDash([5, 4]);
+                ctx.beginPath();
+                ctx.moveTo(padLeft, refPy);
+                ctx.lineTo(padLeft + plotW, refPy);
+                ctx.stroke();
+                ctx.setLineDash([]);
+
+                ctx.fillStyle = '#117a65';
+                ctx.font = '600 10.5px "Segoe UI", Tahoma, sans-serif';
+                ctx.textAlign = 'left';
+                ctx.textBaseline = 'bottom';
+                ctx.fillText('Single-Slit Peak (I / I\u2080 = 1)', padLeft + 8, refPy - 2);
+            }
+        }
+
+        // Precompute fine optical grid across [viewMin - w_det/2, viewMax + w_det/2] for
+        // anti-aliased curve plotting and O(1) prefix-sum sensor-slit convolution.
+        const lam_m = state.lambda * 1e-9;
+        const L_m = state.L;
+        const a_m = state.a * 1e-3;
+        const minFeat_m = Math.max(1e-7, getMinFeatureMeters());
+
+        const adaptiveSamples = Math.ceil((viewSpan_m / minFeat_m) * 28);
+        const numSamples = Math.min(36000, Math.max(plotW * 3, adaptiveSamples));
+
+        const isMultiSlit = (N > 1);
+        const hasDetSlit = (state.wDet >= 0.005);
+        const wDet_m = state.wDet * 1e-3;
+
+        // 5. Optional Overlay: Pure Interference Array Factor [sin(N*beta)/(N*sin(beta))]^2
+        if (state.showInterf && isMultiSlit) {
+            ctx.strokeStyle = 'rgba(120, 138, 160, 0.72)';
+            ctx.lineWidth = 1.25;
+            ctx.setLineDash([2, 3]);
+            ctx.beginPath();
+
+            for (let i = 0; i <= numSamples; i++) {
+                const normX = i / numSamples;
+                const px = padLeft + normX * plotW;
+                const y_m = viewMin_m + normX * viewSpan_m;
+                const opt = evaluateOpticsAtCoordinate(y_m);
+
+                const val = opt.interfNorm * peakOptical * state.gain;
+                const py = zeroPy - (val / yMax) * plotH;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        // 6. Optional Overlay: Single-Slit Diffraction Envelope sinc^2(alpha)
+        if (state.showEnvelope && isMultiSlit) {
+            ctx.strokeStyle = 'rgba(44, 62, 80, 0.72)';
+            ctx.lineWidth = 1.6;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+
+            for (let i = 0; i <= numSamples; i++) {
+                const normX = i / numSamples;
+                const px = padLeft + normX * plotW;
+                const y_m = viewMin_m + normX * viewSpan_m;
+                const opt = evaluateOpticsAtCoordinate(y_m);
+
+                const val = opt.envNorm * peakOptical * state.gain;
+                const py = zeroPy - (val / yMax) * plotH;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+            ctx.setLineDash([]);
+        }
+
+        const rgb = wavelengthToRGB(state.lambda);
+        const strokeColor = `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+        const fillColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.14)`;
+        const idealGhostColor = `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.34)`;
+
+        // 7. Faint Ideal Optical Reference Curve when Finite Detector Slit is Active (w_det > 0)
+        if (hasDetSlit) {
+            ctx.strokeStyle = idealGhostColor;
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            for (let i = 0; i <= numSamples; i++) {
+                const normX = i / numSamples;
+                const px = padLeft + normX * plotW;
+                const y_m = viewMin_m + normX * viewSpan_m;
+                const opt = evaluateOpticsAtCoordinate(y_m);
+                const rawI = (state.normMode === 'peak') ? opt.totalPeakNorm : opt.totalCoherent;
+                const py = zeroPy - ((rawI * state.gain) / yMax) * plotH;
+                if (i === 0) ctx.moveTo(px, py);
+                else ctx.lineTo(px, py);
+            }
+            ctx.stroke();
+        }
+
+        // 8. Primary Plotted Curve: Measured Photodiode Profile I_meas(y)
+        // Build cumulative trapezoidal antiderivative on an extended fine grid when w_det > 0
+        const plotValues = new Float32Array(numSamples + 1);
+        if (!hasDetSlit) {
+            for (let i = 0; i <= numSamples; i++) {
+                const y_m = viewMin_m + (i / numSamples) * viewSpan_m;
+                const opt = evaluateOpticsAtCoordinate(y_m);
+                plotValues[i] = (state.normMode === 'peak') ? opt.totalPeakNorm : opt.totalCoherent;
+            }
+        } else {
+            const extMin_m = viewMin_m - 0.52 * wDet_m;
+            const extMax_m = viewMax_m + 0.52 * wDet_m;
+            const extSpan_m = extMax_m - extMin_m;
+            const extSamples = Math.min(48000, Math.max(4096, Math.ceil((extSpan_m / minFeat_m) * 32)));
+            const dy_m = extSpan_m / extSamples;
+            const invDy = 1.0 / dy_m;
+
+            const cumInt = new Float64Array(extSamples + 1);
+            let prevVal = evaluateOpticsAtCoordinate(extMin_m).totalPeakNorm;
+            for (let k = 1; k <= extSamples; k++) {
+                const curVal = evaluateOpticsAtCoordinate(extMin_m + k * dy_m).totalPeakNorm;
+                cumInt[k] = cumInt[k - 1] + 0.5 * (prevVal + curVal) * dy_m;
+                prevVal = curVal;
+            }
+
+            const sampleCum = (pos_m) => {
+                const fIdx = Math.max(0.0, Math.min(extSamples - 1e-7, (pos_m - extMin_m) * invDy));
+                const idx0 = fIdx | 0;
+                const frac = fIdx - idx0;
+                return cumInt[idx0] + frac * (cumInt[idx0 + 1] - cumInt[idx0]);
+            };
+
+            const scaleMult = (state.normMode === 'peak') ? 1.0 : (N * N);
+            for (let i = 0; i <= numSamples; i++) {
+                const y_m = viewMin_m + (i / numSamples) * viewSpan_m;
+                const avgNorm = (sampleCum(y_m + 0.5 * wDet_m) - sampleCum(y_m - 0.5 * wDet_m)) / wDet_m;
+                plotValues[i] = avgNorm * scaleMult;
+            }
+        }
+
+        ctx.beginPath();
+        ctx.moveTo(padLeft, zeroPy);
+        for (let i = 0; i <= numSamples; i++) {
+            const px = padLeft + (i / numSamples) * plotW;
+            const py = zeroPy - ((plotValues[i] * state.gain) / yMax) * plotH;
+            ctx.lineTo(px, py);
+        }
+        ctx.lineTo(padLeft + plotW, zeroPy);
+        ctx.closePath();
+        ctx.fillStyle = fillColor;
+        ctx.fill();
+
+        ctx.strokeStyle = strokeColor;
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        for (let i = 0; i <= numSamples; i++) {
+            const px = padLeft + (i / numSamples) * plotW;
+            const py = zeroPy - ((plotValues[i] * state.gain) / yMax) * plotH;
+            if (i === 0) ctx.moveTo(px, py);
+            else ctx.lineTo(px, py);
+        }
+        ctx.stroke();
+
+        // 9. Analytical Diffraction Zero Markers along Baseline
+        if (state.showMinima) {
+            ctx.fillStyle = '#e74c3c';
+            ctx.font = 'bold 10px Consolas, monospace';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'bottom';
+
+            if (state.type === 'circular') {
+                const roots = [1.21966989, 2.23313059, 3.23831548, 4.24106287, 5.24276437, 6.24392169];
+                roots.forEach((coeff, idx) => {
+                    const sinTheta = coeff * (lam_m / a_m);
+                    if (sinTheta < 0.99) {
+                        const rMin_mm = sinThetaToLateralMM(sinTheta, L_m);
+                        [-1, 1].forEach(sign => {
+                            const rPos = sign * rMin_mm;
+                            if (rPos >= state.viewMin && rPos <= state.viewMax) {
+                                const px = padLeft + ((rPos - state.viewMin) / viewSpan_mm) * plotW;
+                                ctx.beginPath();
+                                ctx.moveTo(px, zeroPy);
+                                ctx.lineTo(px - 4, zeroPy - 8);
+                                ctx.lineTo(px + 4, zeroPy - 8);
+                                ctx.closePath();
+                                ctx.fill();
+                                if (idx < 3) {
+                                    const subDigits = ['\u2081', '\u2082', '\u2083'];
+                                    ctx.fillText(`${sign > 0 ? '+' : '\u2212'}r${subDigits[idx]}`, px, zeroPy - 9);
+                                }
+                            }
+                        });
+                    }
+                });
+            } else {
+                const maxAbsBound = Math.max(Math.abs(state.viewMin), Math.abs(state.viewMax));
+                for (let m = 1; m <= 60; m++) {
+                    const sinTheta = (m * lam_m) / a_m;
+                    if (sinTheta >= 0.99) break;
+                    const yMin_mm = sinThetaToLateralMM(sinTheta, L_m);
+                    if (yMin_mm > maxAbsBound + 1.0) break;
+
+                    [-1, 1].forEach(sign => {
+                        const yPos = sign * yMin_mm;
+                        if (yPos >= state.viewMin && yPos <= state.viewMax) {
+                            const px = padLeft + ((yPos - state.viewMin) / viewSpan_mm) * plotW;
+                            ctx.beginPath();
+                            ctx.moveTo(px, zeroPy);
+                            ctx.lineTo(px - 4, zeroPy - 8);
+                            ctx.lineTo(px + 4, zeroPy - 8);
+                            ctx.closePath();
+                            ctx.fill();
+                            if (m <= 4 || state.isZoomed) {
+                                ctx.fillText(`m=${sign > 0 ? '+' : '\u2212'}${m}`, px, zeroPy - 9);
+                            }
+                        }
+                    });
+                }
+            }
+        }
+
+        // 10. Interactive Rubber-Band Drag-Zoom Highlight Box
+        if (zoomDrag.active) {
+            const x0 = Math.min(zoomDrag.startPx, zoomDrag.currentPx);
+            const wSel = Math.abs(zoomDrag.currentPx - zoomDrag.startPx);
+            ctx.fillStyle = 'rgba(41, 128, 185, 0.16)';
+            ctx.strokeStyle = 'rgba(41, 128, 185, 0.85)';
+            ctx.lineWidth = 1.3;
+            ctx.fillRect(x0, padTop, wSel, plotH);
+            ctx.strokeRect(x0, padTop, wSel, plotH);
+        }
+
+        // 11. Interactive Hover Crosshair, Detector Slit Footprint & Tracked Marker
+        if (!zoomDrag.active && state.hoverY_mm !== null &&
+            state.hoverY_mm >= state.viewMin && state.hoverY_mm <= state.viewMax) {
+            const hPx = padLeft + ((state.hoverY_mm - state.viewMin) / viewSpan_mm) * plotW;
+            const meas = evaluateMeasuredAtCoordinate(state.hoverY_mm * 1e-3);
+            const rawI = (state.normMode === 'peak') ? meas.peakNorm : meas.coherent;
+            const hPy = Math.max(padTop, Math.min(zeroPy, zeroPy - ((rawI * state.gain) / yMax) * plotH));
+
+            // Shade finite detector slit acceptance jaw [y - w_det/2, y + w_det/2] around cursor
+            if (hasDetSlit) {
+                const wDetPx = (state.wDet / viewSpan_mm) * plotW;
+                ctx.fillStyle = 'rgba(41, 128, 185, 0.12)';
+                ctx.fillRect(hPx - 0.5 * wDetPx, padTop, wDetPx, plotH);
+            }
+
+            ctx.strokeStyle = 'rgba(41, 128, 185, 0.78)';
+            ctx.lineWidth = 1.2;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(hPx, padTop);
+            ctx.lineTo(hPx, zeroPy);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = '#2980b9';
+            ctx.beginPath();
+            ctx.arc(hPx, hPy, 4.5, 0, 2.0 * Math.PI);
+            ctx.fill();
+            ctx.strokeStyle = '#ffffff';
+            ctx.lineWidth = 1.5;
+            ctx.stroke();
+        }
+
+        ctx.restore(); // Remove interior plot clip
+
+        // 12. Dynamically Sized Top-Right Plot Legend
+        const primaryLabel = hasDetSlit
+            ? `Measured I_meas(y) [w_det = ${state.wDet.toFixed(2)} mm]`
+            : `Total I(y) [\u03BB = ${state.lambda.toFixed(1)} nm]`;
+        const legendItems = [
+            { type: 'solid', color: strokeColor, label: primaryLabel }
+        ];
+        if (hasDetSlit) {
+            legendItems.push({ type: 'ghost', color: idealGhostColor, label: 'Ideal Optical I(y) (w_det = 0)' });
+        }
+        if (state.showEnvelope && isMultiSlit) {
+            legendItems.push({ type: 'dashed', color: 'rgba(44, 62, 80, 0.78)', label: 'Envelope sinc\u00B2(\u03B1)' });
+        }
+        if (state.showInterf && isMultiSlit) {
+            legendItems.push({ type: 'dotted', color: 'rgba(100, 116, 139, 0.85)', label: 'Array Factor [sin(N\u03B2)/(N sin \u03B2)]\u00B2' });
+        }
+        if (state.showMinima) {
+            legendItems.push({
+                type: 'triangle',
+                color: '#e74c3c',
+                label: state.type === 'circular' ? 'Airy Dark Rings (J\u2081 = 0)' : 'Analytical Minima (a sin \u03B8 = m\u03BB)'
+            });
+        }
+
+        ctx.font = '11px "Segoe UI", Tahoma, sans-serif';
+        let maxTextW = 0;
+        legendItems.forEach(item => {
+            maxTextW = Math.max(maxTextW, ctx.measureText(item.label).width);
+        });
+
+        const legW = Math.ceil(maxTextW + 44);
+        const legH = 10 + legendItems.length * 16;
+        const legX = width - padRight - legW - 8;
+        const legY = padTop + 8;
+
+        ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+        ctx.strokeStyle = '#dce3ec';
+        ctx.lineWidth = 1;
+        ctx.fillRect(legX, legY, legW, legH);
+        ctx.strokeRect(legX, legY, legW, legH);
+
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'middle';
+
+        legendItems.forEach((item, idx) => {
+            const rowY = legY + 13 + idx * 16;
+            if (item.type === 'solid') {
+                ctx.strokeStyle = item.color;
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.moveTo(legX + 8, rowY);
+                ctx.lineTo(legX + 28, rowY);
+                ctx.stroke();
+            } else if (item.type === 'ghost') {
+                ctx.strokeStyle = item.color;
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([]);
+                ctx.beginPath();
+                ctx.moveTo(legX + 8, rowY);
+                ctx.lineTo(legX + 28, rowY);
+                ctx.stroke();
+            } else if (item.type === 'dashed') {
+                ctx.strokeStyle = item.color;
+                ctx.lineWidth = 1.6;
+                ctx.setLineDash([5, 3]);
+                ctx.beginPath();
+                ctx.moveTo(legX + 8, rowY);
+                ctx.lineTo(legX + 28, rowY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            } else if (item.type === 'dotted') {
+                ctx.strokeStyle = item.color;
+                ctx.lineWidth = 1.5;
+                ctx.setLineDash([2, 2]);
+                ctx.beginPath();
+                ctx.moveTo(legX + 8, rowY);
+                ctx.lineTo(legX + 28, rowY);
+                ctx.stroke();
+                ctx.setLineDash([]);
+            } else if (item.type === 'triangle') {
+                ctx.fillStyle = item.color;
+                ctx.beginPath();
+                ctx.moveTo(legX + 18, rowY + 3);
+                ctx.lineTo(legX + 14, rowY - 4);
+                ctx.lineTo(legX + 22, rowY - 4);
+                ctx.closePath();
+                ctx.fill();
+            }
+            ctx.fillStyle = '#2c3e50';
+            ctx.fillText(item.label, legX + 34, rowY);
+        });
+    }
+
+    // ============================================================================
+    // 7. STATE SYNCHRONIZATION, ZOOM MANAGEMENT & CONSTRAINT ENFORCEMENT
+    // ============================================================================
+
+    function syncZoomResetButton() {
+        if (state.isZoomed) {
+            els.btnResetZoom.style.display = 'inline-block';
+            els.btnResetZoom.textContent = `Reset View (\u00B1${Math.round(state.span)} mm)`;
+        } else {
+            els.btnResetZoom.style.display = 'none';
+        }
+    }
+
+    window.resetLateralZoom = function(shouldRender = true) {
+        state.isZoomed = false;
+        state.viewMin = -state.span;
+        state.viewMax = state.span;
+        syncZoomResetButton();
+        if (shouldRender) {
+            render2DCanvas();
+            render1DCanvas();
+        }
+    };
+
+    function updateSimulation(changedSource = null, commitInputs = false) {
+        const prevType = state.type;
+        state.type = els.typeSelect.value;
+
+        // Reset to hardware-matched defaults when switching aperture family
+        if (state.type !== prevType) {
+            if (state.type === 'single') {
+                state.a = 0.040;
+            } else if (state.type === 'double') {
+                state.a = 0.040;
+                state.d = 0.250;
+            } else if (state.type === 'multi') {
+                state.a = 0.040;
+                state.d = 0.125;
+                state.N = 4;
+            } else if (state.type === 'circular') {
+                state.a = 0.200;
+            }
+            els.aNum.value = state.a.toFixed(3);
+            els.aRange.value = state.a;
+            els.dNum.value = state.d.toFixed(3);
+            els.dRange.value = state.d;
+            els.nNum.value = state.N;
+            els.nRange.value = state.N;
+            resetLateralZoom(false);
+            rebuildHardwarePresetButtons();
+        }
+
+        // Read and clamp all numeric controls with Number.isFinite() guards
+        state.a = readControlValue(els.aNum, 0.010, 1.000, state.a);
+        state.d = readControlValue(els.dNum, 0.020, 1.500, state.d);
+        state.N = Math.round(readControlValue(els.nNum, 1, 7, state.N));
+        state.lambda = readControlValue(els.lambdaNum, 380.0, 750.0, state.lambda);
+        state.L = readControlValue(els.lNum, 0.20, 2.50, state.L);
+        state.span = Math.round(readControlValue(els.spanNum, 5, 50, state.span));
+        state.wDet = readControlValue(els.wdetNum, 0.00, 1.50, state.wDet);
+        state.normMode = els.normMode.value;
+        state.gain = readControlValue(els.gainNum, 0.2, 100.0, state.gain);
+        state.gamma = readControlValue(els.gammaNum, 0.20, 1.00, state.gamma);
+
+        if (changedSource === 'span' || !state.isZoomed) {
+            state.isZoomed = false;
+            state.viewMin = -state.span;
+            state.viewMax = state.span;
+        }
+        syncZoomResetButton();
+
+        // Snap displayed input boxes to clamped bounds on committed changes
+        if (commitInputs) {
+            els.aNum.value = state.a.toFixed(3);
+            els.aRange.value = state.a;
+            els.dNum.value = state.d.toFixed(3);
+            els.dRange.value = state.d;
+            els.nNum.value = state.N;
+            els.nRange.value = state.N;
+            els.lambdaNum.value = state.lambda.toFixed(1);
+            els.lambdaRange.value = state.lambda;
+            els.lNum.value = state.L.toFixed(2);
+            els.lRange.value = state.L;
+            els.spanNum.value = state.span;
+            els.spanRange.value = state.span;
+            els.wdetNum.value = state.wDet.toFixed(2);
+            els.wdetRange.value = state.wDet;
+            els.gainNum.value = state.gain.toFixed(1);
+            els.gainRange.value = state.gain;
+            els.gammaNum.value = state.gamma.toFixed(2);
+            els.gammaRange.value = state.gamma;
+        }
+
+        state.showEnvelope = els.showEnvelope.checked;
+        state.showInterf = els.showInterf.checked;
+        state.showMinima = els.showMinima.checked;
+        state.showInset = els.showInset.checked;
+
+        // Enforce Physical Non-Overlap Constraint (d >= a + 0.005 mm) when N >= 2
+        const N = getEffectiveSlitCount();
+        const isMultiSlit = (N > 1);
+        if (isMultiSlit && state.d < state.a + 0.005 - 1e-6) {
+            if (changedSource === 'a') {
+                state.d = Math.min(1.500, Math.round((state.a + 0.005) * 1000) / 1000);
+                els.dNum.value = state.d.toFixed(3);
+                els.dRange.value = state.d;
+            } else {
+                state.a = Math.max(0.010, Math.round((state.d - 0.005) * 1000) / 1000);
+                els.aNum.value = state.a.toFixed(3);
+                els.aRange.value = state.a;
+            }
+            els.overlapWarning.style.display = 'block';
+        } else {
+            els.overlapWarning.style.display = 'none';
+        }
+
+        // Toggle multi-slit envelope/array decomposition checkboxes
+        els.showEnvelope.disabled = !isMultiSlit;
+        els.showInterf.disabled = !isMultiSlit;
+        els.rowShowEnvelope.classList.toggle('disabled-row', !isMultiSlit);
+        els.rowShowInterf.classList.toggle('disabled-row', !isMultiSlit);
+
+        // Configure geometry-specific control visibility and disable d when N = 1 in multi-slit mode
+        const disableDInMulti = (state.type === 'multi' && state.N === 1);
+        els.groupD.classList.toggle('disabled-group', disableDInMulti);
+        els.dRange.disabled = disableDInMulti;
+        els.dNum.disabled = disableDInMulti;
+
+        if (state.type === 'single') {
+            els.labelA.innerHTML = 'Slit Width (<i>a</i>) [mm]';
+            els.groupD.style.display = 'none';
+            els.groupN.style.display = 'none';
+        } else if (state.type === 'double') {
+            els.labelA.innerHTML = 'Slit Width (<i>a</i>) [mm]';
+            els.groupD.style.display = 'block';
+            els.groupN.style.display = 'none';
+        } else if (state.type === 'multi') {
+            els.labelA.innerHTML = 'Slit Width (<i>a</i>) [mm]';
+            els.groupD.style.display = 'block';
+            els.groupN.style.display = 'block';
+        } else if (state.type === 'circular') {
+            els.labelA.innerHTML = 'Aperture Diameter (<i>D</i>) [mm]';
+            els.groupD.style.display = 'none';
+            els.groupN.style.display = 'none';
+        }
+
+        syncPresetHighlights();
+        updateMetricsPanel();
+        render2DCanvas();
+        render1DCanvas();
+    }
+
+    // ============================================================================
+    // 8. QUICK-SELECT HELPERS, HOVER READOUTS & ZOOM EVENT HANDLERS
+    // ============================================================================
+
+    window.setWavelength = function(lam) {
+        els.lambdaNum.value = Number(lam).toFixed(1);
+        els.lambdaRange.value = lam;
+        updateSimulation('lambda', true);
+    };
+
+    window.setDistance = function(L) {
+        els.lNum.value = Number(L).toFixed(2);
+        els.lRange.value = L;
+        updateSimulation('l', true);
+    };
+
+    window.setSlitCount = function(n) {
+        els.nNum.value = n;
+        els.nRange.value = n;
+        updateSimulation('n', true);
+    };
+
+    window.setDetectorSlit = function(wDet) {
+        els.wdetNum.value = Number(wDet).toFixed(2);
+        els.wdetRange.value = wDet;
+        updateSimulation('wdet', true);
+    };
+
+    window.setGain = function(gainVal) {
+        els.gainNum.value = Number(gainVal).toFixed(1);
+        els.gainRange.value = gainVal;
+        updateSimulation('gain', true);
+    };
+
+    function getCanvasPixelCoords(evt, canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const scaleX = canvas.width / rect.width;
+        const scaleY = canvas.height / rect.height;
+        return {
+            px: (evt.clientX - rect.left) * scaleX,
+            py: (evt.clientY - rect.top) * scaleY
+        };
+    }
+
+    function handleCanvasHover(evt, canvas) {
+        const { px, py } = getCanvasPixelCoords(evt, canvas);
+        const plotW = canvas.width - PLOT_PAD_LEFT - PLOT_PAD_RIGHT;
+
+        if (zoomDrag.active && canvas === els.canvas1d) {
+            zoomDrag.currentPx = Math.max(PLOT_PAD_LEFT, Math.min(PLOT_PAD_LEFT + plotW, px));
+            render1DCanvas();
+            return;
+        }
+
+        if (px < PLOT_PAD_LEFT || px > canvas.width - PLOT_PAD_RIGHT) {
+            clearCanvasHover();
+            return;
+        }
+        if (canvas === els.canvas2d && (py < 8 || py > canvas.height - 22)) {
+            clearCanvasHover();
+            return;
+        }
+
+        const viewSpan_mm = state.viewMax - state.viewMin;
+        const normX = (px - PLOT_PAD_LEFT) / plotW;
+        const y_mm = state.viewMin + normX * viewSpan_mm;
+        state.hoverY_mm = y_mm;
+
+        const mmPerPx = viewSpan_mm / plotW;
+        const centerPy2D = (8 + (els.canvas2d.height - 22)) * 0.5;
+        const z_mm = (canvas === els.canvas2d) ? (centerPy2D - py) * mmPerPx : 0.0;
+        state.hoverZ_mm = z_mm;
+
+        const r_mm = (state.type === 'circular' && canvas === els.canvas2d)
+            ? Math.sqrt(y_mm * y_mm + z_mm * z_mm)
+            : Math.abs(y_mm);
+
+        const y_m = y_mm * 1e-3;
+        const opt1D = evaluateOpticsAtCoordinate(y_m);
+        const opt2D = evaluateOpticsAtCoordinate(r_mm * 1e-3);
+        const meas1D = evaluateMeasuredAtCoordinate(y_m);
+
+        const theta_mrad = Math.asin(y_m / Math.sqrt(y_m * y_m + state.L * state.L)) * 1000.0;
+        const yStr = formatNum(y_mm, 2, true);
+        const zStr = formatNum(z_mm, 2, true);
+        const tStr = formatNum(theta_mrad, 2, true);
+
+        if (state.type === 'circular') {
+            els.cursor2d.innerHTML = `<i>y</i> = ${yStr} mm, <i>z</i> = ${zStr} mm (<i>r</i> = ${r_mm.toFixed(2)} mm) | <i>I</i>/<i>I</i><sub>0</sub> = ${opt2D.totalPeakNorm.toFixed(4)}`;
+            if (state.wDet >= 0.005) {
+                els.cursor1d.innerHTML = `<i>y</i> = ${yStr} mm | <i>I</i><sub>meas</sub>/<i>I</i><sub>0</sub> = ${meas1D.peakNorm.toFixed(4)} (ideal ${opt1D.totalPeakNorm.toFixed(4)})`;
+            } else {
+                els.cursor1d.innerHTML = `<i>y</i> = ${yStr} mm (<i>&theta;</i> = ${tStr} mrad) | <i>&gamma;</i>/&pi; = ${(opt1D.gamma / Math.PI).toFixed(3)} | <i>I</i>/<i>I</i><sub>0</sub> = ${opt1D.totalPeakNorm.toFixed(4)}`;
+            }
+        } else {
+            els.cursor2d.innerHTML = `<i>y</i> = ${yStr} mm (<i>&theta;</i> = ${tStr} mrad) | <i>I</i>/<i>I</i>(0) = ${opt1D.totalPeakNorm.toFixed(4)}`;
+            if (state.wDet >= 0.005) {
+                els.cursor1d.innerHTML = `<i>y</i> = ${yStr} mm | <i>I</i><sub>meas</sub>/<i>I</i>(0) = ${meas1D.peakNorm.toFixed(4)} (ideal ${opt1D.totalPeakNorm.toFixed(4)}) | <i>I</i><sub>meas</sub>/<i>I</i><sub>0</sub> = ${meas1D.coherent.toFixed(3)}`;
+            } else {
+                els.cursor1d.innerHTML = `<i>y</i> = ${yStr} mm | <i>I</i>/<i>I</i>(0) = ${opt1D.totalPeakNorm.toFixed(4)} | <i>I</i>/<i>I</i><sub>0</sub> = ${opt1D.totalCoherent.toFixed(3)} | env = ${opt1D.envNorm.toFixed(4)}`;
+            }
+        }
+
+        render2DCanvas();
+        render1DCanvas();
+    }
+
+    function clearCanvasHover() {
+        if (zoomDrag.active) return;
+        state.hoverY_mm = null;
+        els.cursor2d.textContent = 'Hover over screen to inspect coordinates';
+        els.cursor1d.textContent = 'Click-drag or scroll to zoom \u2022 Hover for readout';
+        render2DCanvas();
+        render1DCanvas();
+    }
+
+    // Interactive Click-Drag Rubber-Band Zoom & Scroll-Wheel Zoom on Figure 2
+    els.canvas1d.addEventListener('mousedown', (evt) => {
+        if (evt.button !== 0) return;
+        const { px, py } = getCanvasPixelCoords(evt, els.canvas1d);
+        const plotW = els.canvas1d.width - PLOT_PAD_LEFT - PLOT_PAD_RIGHT;
+        const plotBottom = els.canvas1d.height - 42;
+        if (px >= PLOT_PAD_LEFT && px <= PLOT_PAD_LEFT + plotW && py >= 24 && py <= plotBottom) {
+            zoomDrag.active = true;
+            zoomDrag.startPx = px;
+            zoomDrag.currentPx = px;
+        }
+    });
+
+    window.addEventListener('mousemove', (evt) => {
+        if (!zoomDrag.active) return;
+        const { px } = getCanvasPixelCoords(evt, els.canvas1d);
+        const plotW = els.canvas1d.width - PLOT_PAD_LEFT - PLOT_PAD_RIGHT;
+        zoomDrag.currentPx = Math.max(PLOT_PAD_LEFT, Math.min(PLOT_PAD_LEFT + plotW, px));
+        render1DCanvas();
+    });
+
+    window.addEventListener('mouseup', () => {
+        if (!zoomDrag.active) return;
+        zoomDrag.active = false;
+        const plotW = els.canvas1d.width - PLOT_PAD_LEFT - PLOT_PAD_RIGHT;
+        const x0 = Math.min(zoomDrag.startPx, zoomDrag.currentPx);
+        const x1 = Math.max(zoomDrag.startPx, zoomDrag.currentPx);
+
+        if (x1 - x0 >= 6) {
+            const viewSpan = state.viewMax - state.viewMin;
+            let newMin = state.viewMin + ((x0 - PLOT_PAD_LEFT) / plotW) * viewSpan;
+            let newMax = state.viewMin + ((x1 - PLOT_PAD_LEFT) / plotW) * viewSpan;
+            if (newMax - newMin < 0.10) {
+                const mid = 0.5 * (newMin + newMax);
+                newMin = mid - 0.05;
+                newMax = mid + 0.05;
+            }
+            state.viewMin = Math.max(-50.0, newMin);
+            state.viewMax = Math.min(50.0, newMax);
+            state.isZoomed = true;
+            syncZoomResetButton();
+        }
+        render2DCanvas();
+        render1DCanvas();
+    });
+
+    els.canvas1d.addEventListener('wheel', (evt) => {
+        if (zoomDrag.active) return;
+        const { px, py } = getCanvasPixelCoords(evt, els.canvas1d);
+        const plotW = els.canvas1d.width - PLOT_PAD_LEFT - PLOT_PAD_RIGHT;
+        const plotBottom = els.canvas1d.height - 42;
+        if (px < PLOT_PAD_LEFT || px > PLOT_PAD_LEFT + plotW || py < 24 || py > plotBottom) return;
+
+        evt.preventDefault();
+        const viewSpan = state.viewMax - state.viewMin;
+        const frac = (px - PLOT_PAD_LEFT) / plotW;
+        const anchorY = state.viewMin + frac * viewSpan;
+        const zoomFactor = (evt.deltaY < 0) ? 0.80 : 1.25;
+        const newSpan = Math.max(0.10, Math.min(2.0 * state.span, viewSpan * zoomFactor));
+
+        if (newSpan >= 2.0 * state.span - 1e-4) {
+            resetLateralZoom(true);
+            return;
+        }
+
+        let newMin = anchorY - frac * newSpan;
+        let newMax = newMin + newSpan;
+        if (newMin < -state.span) {
+            newMin = -state.span;
+            newMax = newMin + newSpan;
+        }
+        if (newMax > state.span) {
+            newMax = state.span;
+            newMin = newMax - newSpan;
+        }
+
+        state.viewMin = newMin;
+        state.viewMax = newMax;
+        state.isZoomed = true;
+        syncZoomResetButton();
+        render2DCanvas();
+        render1DCanvas();
+    }, { passive: false });
+
+    els.canvas1d.addEventListener('dblclick', () => {
+        resetLateralZoom(true);
+    });
+
+    // ============================================================================
+    // 9. CONTROL BINDINGS & INITIAL BOOT
+    // ============================================================================
+
+    const sliderPairs = [
+        { range: els.aRange,      num: els.aNum,      decimals: 3, tag: 'a' },
+        { range: els.dRange,      num: els.dNum,      decimals: 3, tag: 'd' },
+        { range: els.nRange,      num: els.nNum,      decimals: 0, tag: 'n' },
+        { range: els.lambdaRange, num: els.lambdaNum, decimals: 1, tag: 'lambda' },
+        { range: els.lRange,      num: els.lNum,      decimals: 2, tag: 'l' },
+        { range: els.spanRange,   num: els.spanNum,   decimals: 0, tag: 'span' },
+        { range: els.wdetRange,   num: els.wdetNum,   decimals: 2, tag: 'wdet' },
+        { range: els.gainRange,   num: els.gainNum,   decimals: 1, tag: 'gain' },
+        { range: els.gammaRange,  num: els.gammaNum,  decimals: 2, tag: 'gamma' }
+    ];
+
+    sliderPairs.forEach(({ range, num, decimals, tag }) => {
+        range.addEventListener('input', () => {
+            num.value = Number(range.value).toFixed(decimals);
+            updateSimulation(tag, false);
+        });
+        num.addEventListener('change', () => {
+            updateSimulation(tag, true);
+            range.value = num.value;
+        });
+        num.addEventListener('input', () => {
+            const parsed = parseFloat(num.value);
+            if (num.value !== '' && Number.isFinite(parsed)) {
+                range.value = parsed;
+                updateSimulation(tag, false);
+            }
+        });
+    });
+
+    [els.typeSelect, els.normMode, els.showEnvelope, els.showInterf, els.showMinima, els.showInset].forEach(ctrl => {
+        ctrl.addEventListener('change', () => updateSimulation(null, true));
+    });
+
+    [els.canvas2d, els.canvas1d].forEach(canvas => {
+        canvas.addEventListener('mousemove', (evt) => handleCanvasHover(evt, canvas));
+        canvas.addEventListener('mouseleave', clearCanvasHover);
+    });
+
+    // Boot simulator
+    rebuildHardwarePresetButtons();
+    updateSimulation(null, true);
+</script>
+</body>
+</html>

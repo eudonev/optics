@@ -1,0 +1,2502 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+    ============================================================================
+    Topic: Fundamental TEM00 Gaussian Laser Beam Parameters & Propagation
+           (Irradiance, Caustic Hyperbola, Wavefront Curvature, Gouy Phase & Power)
+    Author: E. U. Donev
+    AI Assistance: Gemini (Large Language Model)
+    Version: 2.0
+    Date: 11-19-2026
+    Architecture:
+      - Self-contained HTML5 / CSS3 / ES6 JavaScript widget (zero external dependencies).
+      - Five synchronized HTML5 2D canvases:
+          1. #transverse2d : Simulated 2D CMOS/CCD beam-profiler view I(x, y, z) with
+                             gamma = 0.5 exposure mapping, 1/e^2 & FWHM contours, sensor
+                             saturation indicator, adaptive scale bar, and hover reticle.
+          2. #transverse1d : Quantitative 1D radial irradiance profile I(x, z) [mW/mm^2]
+                             with waist reference envelope I(x, 0), 1/e^2 markers, sensor
+                             saturation threshold, and optional encircled power P(rho)/P_tot.
+          3. #transverse3d : Interactive 3D isometric irradiance surface I(x, y, z) using
+                             camera-depth back-to-front Painter's ordering, 1/e^2 surface
+                             collar, calibrated 3D axes, and click-drag orbit rotation.
+          4. #sideview     : Longitudinal time-averaged propagation I(rho, z) showing
+                             hyperbolic 1/e^2 caustic +-w(z), far-field asymptotes +-theta*z,
+                             confocal zone b = 2*z_R, adaptive scale bars, and draggable z.
+          5. #instview     : Longitudinal instantaneous irradiance I_inst ~ [Re(E)]^2
+                             showing singularity-free wavefront curvature kappa(z),
+                             optional omega*t animation, and a plane-wave Gouy phase strip.
+      - Laser Configuration Presets (One-Way Latch):
+          * HeNe 632.8 nm Bench Default (lambda = 632.8 nm, w0 = 0.50 mm, I0 = 1.00 mW/mm^2)
+          * DPSS 532.0 nm Tight Focus   (lambda = 532.0 nm, w0 = 0.12 mm, I0 = 5.00 mW/mm^2)
+          * Diode 405.0 nm Collimated   (lambda = 405.0 nm, w0 = 1.20 mm, I0 = 1.00 mW/mm^2)
+    ============================================================================
+-->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TEM00 Gaussian Laser Beam Parameters &amp; Propagation Simulator</title>
+    <style>
+        /* ====================================================================
+           1. DESIGN TOKENS & GLOBAL TYPOGRAPHY
+           ==================================================================== */
+        :root {
+            --primary: #2c3e50;
+            --secondary: #34495e;
+            --accent: #2980b9;
+            --accent-alt: #c0392b;
+            --warn-bg: #fef2f2;
+            --warn-border: #ef4444;
+            --warn-text: #991b1b;
+            --bg: #f8f9fa;
+            --panel-bg: #ffffff;
+            --border: #e0e6ed;
+            --text-main: #333333;
+            --text-muted: #5f6c7b;
+            --canvas-bg: #0f1419;
+        }
+        * {
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text-main);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1360px;
+            margin: 0 auto;
+        }
+        h1, h2, h3 {
+            color: var(--primary);
+            border-bottom: 2px solid var(--accent);
+            padding-bottom: 5px;
+        }
+        h1 {
+            margin-top: 0;
+            font-size: 1.75em;
+        }
+
+        /* ====================================================================
+           2. TWO-COLUMN SIMULATOR WORKSPACE & CONTROL PANEL LAYOUT
+           ==================================================================== */
+        .simulator-grid {
+            display: grid;
+            grid-template-columns: 355px 1fr;
+            gap: 20px;
+            margin-bottom: 30px;
+            align-items: start;
+        }
+        @media (max-width: 1050px) {
+            .simulator-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .control-panel {
+            background: var(--panel-bg);
+            padding: 18px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+        }
+        .control-panel h3 {
+            margin-top: 18px;
+            margin-bottom: 10px;
+            font-size: 1.02em;
+            border-bottom: 1px solid var(--border);
+            color: var(--secondary);
+        }
+        .control-panel h3:first-child {
+            margin-top: 0;
+        }
+        .control-group {
+            margin-bottom: 12px;
+        }
+        .label-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: 600;
+            margin-bottom: 4px;
+            font-size: 0.87em;
+        }
+        .num-input {
+            width: 84px;
+            text-align: right;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            padding: 3px 5px;
+            font-family: monospace;
+            font-size: 0.94em;
+            color: var(--accent);
+            background: #fdfdfd;
+        }
+        select.select-input {
+            width: 100%;
+            padding: 5px 8px;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 0.86em;
+            color: var(--primary);
+            background: #ffffff;
+            cursor: pointer;
+        }
+        input[type="range"] {
+            width: 100%;
+            cursor: pointer;
+            margin: 2px 0;
+        }
+        .control-note {
+            display: block;
+            margin-top: 2px;
+            color: var(--text-muted);
+            font-size: 0.77em;
+            line-height: 1.35;
+        }
+
+        /* ====================================================================
+           3. HARDWARE PRESET BUTTONS, ACTION CONTROLS & METROLOGY READOUT
+           ==================================================================== */
+        .btn-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 8px;
+            margin-top: 8px;
+        }
+        .btn-row-3 {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: 6px;
+            margin-top: 4px;
+            margin-bottom: 12px;
+        }
+        .btn-preset {
+            padding: 6px 4px;
+            border: 1px solid var(--accent);
+            background: #ebf3f9;
+            color: var(--primary);
+            border-radius: 4px;
+            font-size: 0.75em;
+            font-weight: 600;
+            cursor: pointer;
+            text-align: center;
+            line-height: 1.25;
+            transition: background 0.15s, color 0.15s, border-color 0.15s;
+        }
+        .btn-preset:hover {
+            background: var(--accent);
+            color: #ffffff;
+        }
+        .btn-preset.active {
+            background: var(--primary);
+            border-color: var(--primary);
+            color: #ffffff;
+        }
+        .btn-preset-sub {
+            display: block;
+            font-weight: normal;
+            font-size: 0.9em;
+            opacity: 0.92;
+        }
+        .btn-action {
+            padding: 6px 8px;
+            border: 1px solid var(--accent);
+            background: #ebf3f9;
+            color: var(--primary);
+            border-radius: 4px;
+            font-size: 0.81em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, opacity 0.15s;
+        }
+        .btn-action:hover:not(:disabled) {
+            background: var(--accent);
+            color: #ffffff;
+        }
+        .btn-action.active {
+            background: var(--accent-alt);
+            border-color: var(--accent-alt);
+            color: #ffffff;
+        }
+        .btn-action:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+        .btn-full {
+            grid-column: 1 / -1;
+        }
+        .checkbox-row {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.84em;
+            font-weight: 600;
+            margin-top: 6px;
+            cursor: pointer;
+        }
+        .metrics-box {
+            background: #f1f5f9;
+            padding: 12px;
+            border-radius: 6px;
+            border: 1px solid #d5dfe8;
+            margin-top: 15px;
+            font-size: 0.82em;
+        }
+        .metrics-box h4 {
+            margin: 0 0 8px 0;
+            color: var(--primary);
+            font-size: 0.94em;
+            border-bottom: 1px solid #cbd5e1;
+            padding-bottom: 4px;
+        }
+        .metric-line {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            gap: 6px;
+        }
+        .metric-line:last-child {
+            margin-bottom: 0;
+        }
+        .metric-val {
+            font-family: monospace;
+            font-weight: bold;
+            color: var(--accent);
+            text-align: right;
+        }
+        .warning-banner {
+            display: none;
+            margin-top: 8px;
+            padding: 6px 8px;
+            border-radius: 4px;
+            background: var(--warn-bg);
+            border: 1px solid var(--warn-border);
+            color: var(--warn-text);
+            font-size: 0.88em;
+            font-weight: 600;
+            line-height: 1.35;
+        }
+
+        /* ====================================================================
+           4. MULTI-CANVAS VISUALIZATION GRID, VIEW TOOLBAR & APPENDIX STYLES
+           ==================================================================== */
+        .visualization-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 1200px) {
+            .visualization-panel {
+                grid-template-columns: 1fr;
+            }
+        }
+        .canvas-container {
+            background: var(--panel-bg);
+            padding: 15px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+        }
+        .canvas-container h3 {
+            margin-top: 0;
+            margin-bottom: 10px;
+            font-size: 1.02em;
+            border-bottom: none;
+            color: var(--secondary);
+            text-align: center;
+        }
+        .canvas-header-row {
+            width: 100%;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+        .canvas-header-row h3 {
+            margin: 0;
+            text-align: left;
+        }
+        .view-toolbar {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .view-badge {
+            font-family: monospace;
+            font-size: 0.78em;
+            color: var(--text-muted);
+            background: #f1f5f9;
+            padding: 3px 8px;
+            border-radius: 4px;
+            border: 1px solid #cbd5e1;
+        }
+        .btn-view-reset {
+            padding: 4px 10px;
+            border: 1px solid var(--accent);
+            background: #ebf3f9;
+            color: var(--primary);
+            border-radius: 4px;
+            font-size: 0.78em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.15s, color 0.15s, opacity 0.15s;
+        }
+        .btn-view-reset:hover:not(:disabled) {
+            background: var(--accent);
+            color: #ffffff;
+        }
+        .btn-view-reset:disabled {
+            opacity: 0.45;
+            cursor: default;
+        }
+        canvas {
+            background: var(--canvas-bg);
+            border-radius: 4px;
+            max-width: 100%;
+            height: auto;
+            border: 1px solid var(--border);
+        }
+        #transverse1d {
+            background: #ffffff;
+            cursor: crosshair;
+        }
+        #transverse2d {
+            cursor: crosshair;
+        }
+        #transverse3d {
+            cursor: grab;
+        }
+        #transverse3d:active {
+            cursor: grabbing;
+        }
+        #sideview, #instview {
+            cursor: ew-resize;
+        }
+        .wide-view {
+            grid-column: 1 / -1;
+        }
+        figcaption {
+            margin-top: 10px;
+            font-size: 0.84em;
+            color: #555555;
+            text-align: center;
+            font-style: italic;
+            padding: 0 10px;
+        }
+        .theory-appendix {
+            background: var(--panel-bg);
+            padding: 30px;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
+            border: 1px solid var(--border);
+        }
+        .theory-appendix + .theory-appendix {
+            margin-top: 30px;
+        }
+        .theory-appendix > h2:first-child {
+            margin-top: 0;
+        }
+        details.theory-appendix:not([open]) {
+            padding-top: 18px;
+            padding-bottom: 18px;
+        }
+        details.theory-appendix > summary {
+            display: block;
+            width: 100%;
+            list-style: none;
+            cursor: pointer;
+            user-select: none;
+        }
+        details.theory-appendix > summary::-webkit-details-marker {
+            display: none;
+        }
+        details.theory-appendix > summary h2 {
+            position: relative;
+            width: 100%;
+            padding-right: 28px;
+            margin: 0 0 16px 0;
+            transition: color 0.15s;
+        }
+        details.theory-appendix > summary:hover h2 {
+            color: var(--accent);
+        }
+        details.theory-appendix > summary h2::after {
+            content: '\25BC';
+            position: absolute;
+            right: 0;
+            top: calc(50% - 2.5px);
+            transform: translateY(-50%);
+            font-size: 0.62em;
+            color: var(--accent);
+            transition: transform 0.2s ease;
+        }
+        details.theory-appendix:not([open]) > summary h2 {
+            margin-bottom: 0;
+            border-bottom-color: transparent;
+            padding-bottom: 0;
+        }
+        details.theory-appendix:not([open]) > summary h2::after {
+            top: 50%;
+            transform: translateY(-50%) rotate(-90deg);
+        }
+        .exploration-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 16px;
+            margin-top: 16px;
+        }
+        @media (max-width: 950px) {
+            .exploration-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+        .exploration-card {
+            background: #f8fafc;
+            border: 1px solid var(--border);
+            border-left: 3px solid var(--accent);
+            border-radius: 6px;
+            padding: 14px 16px;
+            font-size: 0.92em;
+        }
+        .exploration-card h3 {
+            margin: 0 0 8px 0;
+            color: var(--primary);
+            font-size: 1.0em;
+            border-bottom: 1px solid #dce4ec;
+            padding-bottom: 5px;
+        }
+        .exploration-card p {
+            margin: 6px 0;
+        }
+        .exploration-card p:last-child {
+            margin-bottom: 0;
+        }
+        .equation {
+            background: #f1f4f8;
+            padding: 14px 18px;
+            border-radius: 4px;
+            font-family: 'Cambria Math', 'Times New Roman', serif;
+            font-size: 1.12em;
+            text-align: center;
+            overflow-x: auto;
+            margin: 14px 0;
+            letter-spacing: 0.35px;
+            border-left: 3px solid var(--accent);
+        }
+        .references {
+            margin-top: 30px;
+            font-size: 0.9em;
+            border-top: 1px solid var(--border);
+            padding-top: 15px;
+        }
+        .references ol {
+            padding-left: 20px;
+            margin-top: 8px;
+        }
+        .references li {
+            margin-bottom: 6px;
+        }
+        .footer-credit {
+            width: 100%;
+            text-align: center;
+            padding: 15px 0 0 0;
+            margin-top: 25px;
+            font-size: 0.85rem;
+            color: var(--text-muted);
+            border-top: 1px solid var(--border);
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <h1>Gaussian Laser Beam Parameters &amp; Propagation (TEM<sub>00</sub> Mode)</h1>
+
+    <div class="simulator-grid">
+        <!-- ================================================================ -->
+        <!-- LEFT PANEL: INTERACTIVE LASER & OBSERVATION CONTROLS             -->
+        <!-- ================================================================ -->
+        <div class="control-panel">
+            <h3>1. Laser Source &amp; Beam Parameters</h3>
+
+            <!-- One-way hardware laser presets -->
+            <div class="control-group" title="One-click laser source configurations comparing a standard 632.8 nm HeNe laboratory beam, a tightly focused 532.0 nm DPSS beam (rapid divergence, short Rayleigh range), and an expanded 405.0 nm violet beam (long collimated Rayleigh zone).">
+                <div class="label-row">
+                    <label>Laser Configuration Presets</label>
+                </div>
+                <div class="btn-row-3">
+                    <button type="button" id="btn-preset-hene" class="btn-preset active" title="Standard red Helium-Neon laser: &lambda; = 632.8 nm, waist w0 = 0.50 mm (zR = 1.241 m, &theta; = 0.403 mrad), peak irradiance I0 = 1.00 mW/mm&sup2; (Ptot = 0.393 mW).">
+                        HeNe 632.8 nm
+                        <span class="btn-preset-sub"><i>w</i><sub>0</sub> = 0.50 mm</span>
+                    </button>
+                    <button type="button" id="btn-preset-dpss" class="btn-preset" title="Tightly focused green Nd:YAG / DPSS laser: &lambda; = 532.0 nm, waist w0 = 0.12 mm (zR = 85.04 mm, &theta; = 1.411 mrad), peak irradiance I0 = 5.00 mW/mm&sup2; (Ptot = 0.113 mW).">
+                        DPSS 532 nm
+                        <span class="btn-preset-sub"><i>w</i><sub>0</sub> = 0.12 mm</span>
+                    </button>
+                    <button type="button" id="btn-preset-violet" class="btn-preset" title="Expanded collimated violet diode laser: &lambda; = 405.0 nm, waist w0 = 1.20 mm (zR = 11.170 m, &theta; = 0.107 mrad), peak irradiance I0 = 1.00 mW/mm&sup2; (Ptot = 2.262 mW).">
+                        Diode 405 nm
+                        <span class="btn-preset-sub"><i>w</i><sub>0</sub> = 1.20 mm</span>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Optical wavelength lambda [nm] -->
+            <div class="control-group" title="Set the vacuum optical wavelength &lambda; (380.0 to 780.0 nm). Longer wavelengths increase far-field diffraction divergence &theta; = &lambda;/(&pi;w0) and shorten the Rayleigh range zR = &pi;w0&sup2;/&lambda;.">
+                <div class="label-row">
+                    <label for="lambda-range">Wavelength (<i>&lambda;</i>) [nm]</label>
+                    <input type="number" id="lambda-num" min="380.0" max="780.0" step="0.1" value="632.8" class="num-input" title="Enter optical wavelength in nanometers (380.0 to 780.0 nm).">
+                </div>
+                <input type="range" id="lambda-range" min="380.0" max="780.0" step="0.1" value="632.8" title="Slide to tune laser wavelength across the visible spectrum.">
+            </div>
+
+            <!-- Minimum 1/e^2 beam waist radius w0 [mm] -->
+            <div class="control-group" title="Set the minimum 1/e&sup2; beam radius w0 at the waist plane z = 0. Smaller waists produce tighter focal spots at the cost of shorter Rayleigh depth of focus (zR &prop; w0&sup2;) and steeper far-field divergence (&theta; &prop; 1/w0).">
+                <div class="label-row">
+                    <label for="w0-range">Waist Radius (<i>w</i><sub>0</sub>) [mm]</label>
+                    <input type="number" id="w0-num" min="0.0005" max="5.00" step="any" value="0.50" class="num-input" title="Enter 1/e&sup2; waist radius w0 in millimeters (type values down to 0.0005 mm = 0.5 &mu;m to test non-paraxial breakdown).">
+                </div>
+                <input type="range" id="w0-range" min="0.05" max="1.50" step="0.01" value="0.50" title="Slide to adjust minimum 1/e&sup2; beam waist radius w0.">
+            </div>
+
+            <!-- Radiometric coupling rule when w0 is adjusted -->
+            <div class="control-group" title="Choose whether changing Waist Radius (w0) holds Peak Irradiance (I0) constant (scaling total power Ptot &prop; w0&sup2;) or holds Total Beam Power (Ptot) constant (scaling peak irradiance I0 = 2Ptot / (&pi;w0&sup2;), modeling a fixed-power laser focused through lossless optics).">
+                <div class="label-row">
+                    <label for="power-lock">When Changing Waist (<i>w</i><sub>0</sub>):</label>
+                </div>
+                <select id="power-lock" class="select-input" title="Select whether Peak Irradiance I0 or Total Power Ptot is held fixed when w0 changes.">
+                    <option value="hold-i0" selected>Hold Peak Irradiance (I0) Fixed &rarr; Update Ptot</option>
+                    <option value="hold-ptot">Hold Total Power (Ptot) Fixed &rarr; Scale I0</option>
+                </select>
+            </div>
+
+            <!-- Peak on-axis waist irradiance I0 [mW/mm^2] -->
+            <div class="control-group" title="Set peak on-axis irradiance I0 = I(0, 0) at the beam waist in mW/mm&sup2; (1 mW/mm&sup2; = 0.1 W/cm&sup2;). The simulated 2D camera sensor saturates at Isat = 1.00 mW/mm&sup2;, so driving I0 &gt; 1.0 saturates the core and exposes the low-intensity Gaussian wings.">
+                <div class="label-row">
+                    <label for="i0-range">Peak Irradiance (<i>I</i><sub>0</sub>) [mW/mm&sup2;]</label>
+                    <input type="number" id="i0-num" min="0.01" max="10000000" step="any" value="1.00" class="num-input" title="Enter waist peak irradiance I0 in mW/mm&sup2;.">
+                </div>
+                <input type="range" id="i0-range" min="0.10" max="50.00" step="0.10" value="1.00" title="Slide to adjust peak irradiance I0 (values above 1.00 mW/mm&sup2; saturate the 2D camera core to reveal outer beam tails).">
+                <span class="control-note">2D sensor saturates above <i>I</i><sub>sat</sub> = 1.00 mW/mm&sup2; to expose outer Gaussian wings.</span>
+            </div>
+
+            <h3>2. Observation Plane &amp; Coordinate Frame</h3>
+
+            <!-- Normalized axial position z / z_R -->
+            <div class="control-group" title="Set the axial observation plane position normalized to the Rayleigh range (z / zR). Negative z lies in the converging upstream region; z = 0 is the planar-wavefront waist; positive z lies in the diverging downstream region.">
+                <div class="label-row">
+                    <label for="z-range">Axial Plane (<i>z</i> / <i>z</i><sub>R</sub>)</label>
+                    <input type="number" id="z-num" min="-3.000" max="3.000" step="0.001" value="0.000" class="num-input" title="Enter normalized axial position z / zR (&minus;3.000 to +3.000).">
+                </div>
+                <input type="range" id="z-range" min="-3.000" max="3.000" step="0.001" value="0.000" title="Slide (or drag directly on Figures 4 &amp; 5) to translate the transverse observation plane along z.">
+                <div class="btn-row-3" style="margin-top:6px; margin-bottom:0;">
+                    <button type="button" id="btn-waist" class="btn-action" title="Snap observation plane to the minimum beam waist (z = 0, planar wavefront R = &infin;).">Waist (0)</button>
+                    <button type="button" id="btn-rayleigh" class="btn-action" title="Snap observation plane to z = +zR (w = 2^(1/2) w0, I = I0/2, tightest wavefront curvature R = 2zR, Gouy phase &zeta; = +45&deg;).">+1 <i>z</i><sub>R</sub></button>
+                    <button type="button" id="btn-scan-z" class="btn-action" title="Continuously sweep the observation plane from &minus;3zR through the waist to +3zR.">Auto-Scan <i>z</i></button>
+                </div>
+            </div>
+
+            <!-- Viewport coordinate scaling mode -->
+            <div class="control-group" title="Switch all spatial plot windows between a Fixed Physical Laboratory Frame (held in millimeters and meters so changing &lambda; or w0 visibly alters spot size and divergence angle) and a Scale-Invariant Normalized Frame (locked to &plusmn;3w0 and &plusmn;3zR to inspect universal Gaussian self-similarity).">
+                <div class="label-row">
+                    <label for="coord-mode">Viewport Coordinate Frame</label>
+                </div>
+                <select id="coord-mode" class="select-input" title="Select physical laboratory coordinates (mm, m) or normalized self-similar coordinates (w0, zR).">
+                    <option value="physical" selected>Fixed Physical Lab Frame (mm &amp; m)</option>
+                    <option value="normalized">Scale-Invariant Frame (&plusmn;3w0, &plusmn;3zR)</option>
+                </select>
+                <div class="btn-row" style="margin-top:6px;">
+                    <button type="button" id="btn-reanchor" class="btn-action btn-full" title="Re-anchor the Fixed Physical Lab Frame bounds to &plusmn;3w0 (transverse) and &plusmn;3zR (axial) of the current beam.">Fit Lab Window to Current &plusmn;3<i>w</i><sub>0</sub>, &plusmn;3<i>z</i><sub>R</sub></button>
+                </div>
+            </div>
+
+            <h3>3. Display &amp; Wavefront Overlays</h3>
+
+            <label class="checkbox-row" title="Overlay 1/e&sup2; spot-radius contours (w(z)) and Full Width at Half Maximum (FWHM = 1.1774 w(z)) markers on the transverse and longitudinal plots.">
+                <input type="checkbox" id="chk-envelopes" checked>
+                <span>Show 1/e&sup2; &amp; FWHM Beam Contours</span>
+            </label>
+            <label class="checkbox-row" title="Plot the radial encircled power fraction P(&rho;)/Ptot = 1 &minus; exp[&minus;2&rho;&sup2;/w&sup2;(z)] on the right axis of Figure 2.">
+                <input type="checkbox" id="chk-encircled" checked>
+                <span>Show Encircled Power <i>P</i>(<i>&rho;</i>) / <i>P</i><sub>tot</sub></span>
+            </label>
+            <label class="checkbox-row" title="Animate harmonic temporal phase progression (&omega;t) in Figure 5 to watch planar wavefronts pass through focus and expand into spherical phase fronts.">
+                <input type="checkbox" id="chk-animate-phase" checked>
+                <span>Animate Optical Phase (<i>&omega;t</i>)</span>
+            </label>
+            <label class="checkbox-row" title="Display an unobstructed plane-wave reference strip cos&sup2;(kz &minus; &omega;t) along the top of Figure 5 to visualize the &pi; Gouy phase advance across focus.">
+                <input type="checkbox" id="chk-gouy-ref" checked>
+                <span>Show Plane-Wave Gouy Reference</span>
+            </label>
+
+            <!-- Consolidated real-time optical metrology readout -->
+            <div class="metrics-box" title="Live paraxial Gaussian beam parameters evaluated at the current wavelength, waist radius, and axial observation plane z.">
+                <h4>Live Optical Metrology</h4>
+                <div class="metric-line" title="Rayleigh range zR = &pi;w0&sup2;/&lambda; (distance where cross-sectional area doubles) and confocal parameter / depth of focus b = 2zR.">
+                    <span><i>z</i><sub>R</sub> &amp; Confocal <i>b</i>:</span>
+                    <span id="val-zr-b" class="metric-val">1.241 m | 2.482 m</span>
+                </div>
+                <div class="metric-line" title="Asymptotic far-field half-angle divergence &theta; = &lambda;/(&pi;w0) and full-angle 1/e&sup2; divergence &Theta; = 2&theta;.">
+                    <span>Divergence (<i>&theta;</i>, <i>&Theta;</i>):</span>
+                    <span id="val-div" class="metric-val">0.403, 0.806 mrad</span>
+                </div>
+                <div class="metric-line" title="Spatially integrated optical power Ptot = (&pi;/2) w0&sup2; I0 (conserved at all z) and invariant TEM00 beam parameter product w0&middot;&theta; = &lambda;/&pi;.">
+                    <span><i>P</i><sub>tot</sub> &amp; BPP (<i>w</i><sub>0</sub><i>&theta;</i>):</span>
+                    <span id="val-ptot" class="metric-val">0.393 mW | 0.201 mm&middot;mrad</span>
+                </div>
+                <div class="metric-line" title="Physical axial coordinate z = (z/zR)&middot;zR.">
+                    <span>Axial Position (<i>z</i>):</span>
+                    <span id="val-z-phys" class="metric-val">0.000 m</span>
+                </div>
+                <div class="metric-line" title="Local 1/e&sup2; beam radius w(z) = w0 [1 + (z/zR)&sup2;]^(1/2) and irradiance Full Width at Half Maximum DFWHM = (2 ln 2)^(1/2) w(z) &approx; 1.1774 w(z).">
+                    <span><i>w</i>(<i>z</i>) &amp; <i>D</i><sub>FWHM</sub>(<i>z</i>):</span>
+                    <span id="val-wz" class="metric-val">0.500 mm | 0.589 mm</span>
+                </div>
+                <div class="metric-line" title="Wavefront radius of curvature R(z) = z + zR&sup2;/z (negative = converging, &infin; = planar at waist, positive = diverging; tightest |R|min = 2zR at z = &plusmn;zR).">
+                    <span>Wavefront <i>R</i>(<i>z</i>):</span>
+                    <span id="val-rz" class="metric-val">&infin; (Planar)</span>
+                </div>
+                <div class="metric-line" title="On-axis Gouy phase shift &zeta;(z) = tan&#8315;&sup1;(z/zR) relative to an ideal plane wave kz.">
+                    <span>Gouy Phase <i>&zeta;</i>(<i>z</i>):</span>
+                    <span id="val-gouy" class="metric-val">+0.00&deg; (+0.000 rad)</span>
+                </div>
+                <div class="metric-line" title="On-axis irradiance I(0, z) = I0 / [1 + (z/zR)&sup2;] at the current observation plane.">
+                    <span>Axial <i>I</i>(0, <i>z</i>):</span>
+                    <span id="val-iz" class="metric-val">1.000 mW/mm&sup2;</span>
+                </div>
+                <div id="paraxial-warning" class="warning-banner">
+                    &#9888; Paraxial limit exceeded (<i>&theta;</i> &gt; 14.3&deg;): scalar paraxial approximations break down when <i>w</i><sub>0</sub> &#8818; 1.3<i>&lambda;</i>; vectorial Maxwell solutions are required.
+                </div>
+            </div>
+        </div>
+
+        <!-- ================================================================ -->
+        <!-- RIGHT PANEL: SYNCHRONIZED MULTI-CANVAS VISUALIZATIONS            -->
+        <!-- ================================================================ -->
+        <div class="visualization-panel">
+
+            <!-- Panel 1: 2D Transverse CMOS/CCD Sensor Irradiance -->
+            <div class="canvas-container">
+                <h3>1. Transverse Irradiance: 2D Sensor View <i>I</i>(<i>x</i>, <i>y</i>, <i>z</i>)</h3>
+                <canvas id="transverse2d" width="440" height="350" title="Simulated 2D beam-profiler camera view at plane z. Hover to inspect radial coordinate &rho;, local irradiance I(&rho;, z), and encircled power fraction P(&rho;)/Ptot."></canvas>
+                <figcaption>Figure 1: Simulated 2D camera image at axial plane <i>z</i> with <i>&gamma;</i> = 0.5 exposure mapping and saturation ceiling <i>I</i><sub>sat</sub> = 1.00 mW/mm&sup2;. Solid white and dashed cyan circles mark the 1/e&sup2; spot radius <i>w</i>(<i>z</i>) and FWHM diameter <i>D</i><sub>FWHM</sub>(<i>z</i>).</figcaption>
+            </div>
+
+            <!-- Panel 2: 1D Radial Irradiance Slice & Encircled Power -->
+            <div class="canvas-container">
+                <h3>2. Transverse Radial Profile <i>I</i>(<i>x</i>, <i>z</i>) &amp; Encircled Power</h3>
+                <canvas id="transverse1d" width="440" height="350" title="Quantitative 1D radial irradiance profile I(x, z) [mW/mm&sup2;] and encircled power curve P(|x|)/Ptot [%]. Hover to inspect exact values."></canvas>
+                <figcaption>Figure 2: Calibrated 1D irradiance slice <i>I</i>(<i>x</i>, <i>z</i>) compared against the waist envelope <i>I</i>(<i>x</i>, 0) (gray dashed), 1/e&sup2; boundaries &plusmn;<i>w</i>(<i>z</i>), sensor saturation threshold <i>I</i><sub>sat</sub>, and cumulative encircled power <i>P</i>(<i>&rho;</i>)/<i>P</i><sub>tot</sub> (blue dashed, right axis).</figcaption>
+            </div>
+
+            <!-- Panel 3: 3D Isometric Irradiance Surface -->
+            <div class="canvas-container wide-view">
+                <div class="canvas-header-row">
+                    <h3>3. Transverse Irradiance: 3D Isometric Surface <i>I</i>(<i>x</i>, <i>y</i>, <i>z</i>)</h3>
+                    <div class="view-toolbar">
+                        <span id="iso-status-badge" class="view-badge" title="Current 3D camera azimuth and elevation angles. Click and drag on Figure 3 to orbit; double-click to reset.">Azimuth +45&deg; | Tilt +30&deg; (Drag to Orbit)</span>
+                        <button type="button" id="btn-reset-iso" class="btn-view-reset" disabled title="Restore standard isometric viewing angles (+45&deg; azimuth, +30&deg; elevation).">Reset 3D View</button>
+                    </div>
+                </div>
+                <canvas id="transverse3d" width="920" height="310" title="Click and drag to rotate the 3D Gaussian irradiance surface; double-click to restore the default isometric orientation."></canvas>
+                <figcaption>Figure 3: Three-dimensional surface extrusion of <i>I</i>(<i>x</i>, <i>y</i>, <i>z</i>) over the calibrated transverse plane. The white contour collar traces the 1/e&sup2; irradiance level 0.135 <i>I</i>(0, <i>z</i>) at radius <i>&rho;</i> = <i>w</i>(<i>z</i>).</figcaption>
+            </div>
+
+            <!-- Panel 4: Longitudinal Time-Averaged Propagation & Caustic Hyperbola -->
+            <div class="canvas-container wide-view">
+                <h3>4. Time-Averaged Axial Propagation <i>I</i>(<i>&rho;</i>, <i>z</i>), Caustic Hyperbola &amp; Asymptotes</h3>
+                <canvas id="sideview" width="920" height="245" title="Click or drag horizontally anywhere on this plot to move the red axial observation plane z."></canvas>
+                <figcaption>Figure 4: Longitudinal irradiance cross-section showing the hyperbolic 1/e&sup2; beam envelope &plusmn;<i>w</i>(<i>z</i>) (solid white), far-field geometric cone asymptotes &plusmn;<i>&theta;z</i> (dashed cyan), confocal Rayleigh zone &plusmn;<i>z</i><sub>R</sub>, and draggable observation plane <i>z</i> (red).</figcaption>
+            </div>
+
+            <!-- Panel 5: Instantaneous Irradiance, Wavefront Curvature & Gouy Phase -->
+            <div class="canvas-container wide-view">
+                <h3>5. Instantaneous Irradiance [Re(<i>E</i>)]&sup2;, Wavefront Curvature <i>R</i>(<i>z</i>) &amp; Gouy Phase</h3>
+                <canvas id="instview" width="920" height="245" title="Macroscopically scaled optical carrier rendering instantaneous [Re(E)]&sup2; phase fronts, spherical curvature R(z), and the &pi; Gouy phase advance relative to the top plane-wave reference strip. Click or drag to move plane z."></canvas>
+                <figcaption>Figure 5: Instantaneous squared electric field [Re(<i>E</i>)]&sup2; with scaled carrier wavelength (&Lambda;<sub>vis</sub> &prop; <i>&lambda;</i>) so phase fronts are resolved. Wavefronts flatten at the waist (<i>R</i> = &infin;), curve most tightly at <i>z</i> = &plusmn;<i>z</i><sub>R</sub> (|<i>R</i>| = 2<i>z</i><sub>R</sub>), and advance ahead of the top plane-wave reference strip by the Gouy shift <i>&zeta;</i>(<i>z</i>).</figcaption>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- ==================================================================== -->
+    <!-- THEORETICAL APPENDIX                                                 -->
+    <!-- ==================================================================== -->
+    <details class="theory-appendix">
+        <summary><h2>Theoretical Foundations: Paraxial Wave Optics &amp; the TEM<sub>00</sub> Gaussian Beam</h2></summary>
+
+        <p>Infinite plane waves and isotropic point-source spherical waves serve as standard building blocks of wave optics, yet neither represents a physical laser beam: an infinite plane wave carries unbounded total power across transverse space, whereas an isotropic spherical wave radiates into 4&pi; steradians without directional confinement [1, 4]. Optical resonators formed by spherical mirrors naturally select localized transverse electromagnetic eigenmodes whose energy remains concentrated near the propagation axis while spreading gradually through diffraction [3, 5]. The lowest-order, cylindrically symmetric cavity mode is the fundamental <b>TEM<sub>00</sub> Gaussian beam</b> [1, 5, 6].</p>
+
+        <h3>1. From the Scalar Helmholtz Equation to the Paraxial Wave Equation</h3>
+        <p>In a linear, homogeneous, isotropic, source-free dielectric medium, each Cartesian component of a monochromatic electric field oscillating at angular frequency <i>&omega;</i> (with harmonic time dependence exp(&minus;i<i>&omega;t</i>) and wavenumber <i>k</i> = 2&pi;/<i>&lambda;</i>) satisfies the exact scalar <b>Helmholtz equation</b> [2, 3]:</p>
+        <div class="equation">( &nabla;<sup>2</sup> + <i>k</i><sup>2</sup> ) <i>E</i>(<i>x</i>, <i>y</i>, <i>z</i>) = 0</div>
+        <p>For a well-collimated beam propagating predominantly along the +<i>z</i>-axis, the rapid axial phase oscillation exp(i<i>kz</i>) can be factored out by introducing a complex slowly varying envelope <i>u</i>(<i>x</i>, <i>y</i>, <i>z</i>), such that <i>E</i>(<i>x</i>, <i>y</i>, <i>z</i>) = <i>u</i>(<i>x</i>, <i>y</i>, <i>z</i>) exp(i<i>kz</i>) [2, 4]. Substituting this ansatz into the Helmholtz equation yields:</p>
+        <div class="equation">&nabla;<sub>&perp;</sub><sup>2</sup><i>u</i> + &part;<sup>2</sup><i>u</i> / &part;<i>z</i><sup>2</sup> + 2 i <i>k</i> ( &part;<i>u</i> / &part;<i>z</i> ) = 0</div>
+        <p>where &nabla;<sub>&perp;</sub><sup>2</sup> = &part;<sup>2</sup>/&part;<i>x</i><sup>2</sup> + &part;<sup>2</sup>/&part;<i>y</i><sup>2</sup> is the transverse Laplacian. Whenever the beam's far-field divergence half-angle <i>&theta;</i> is small (<i>&theta;</i> &ll; 1 rad), the envelope <i>u</i> varies much more slowly over one wavelength along <i>z</i> than transversely, so |&part;<sup>2</sup><i>u</i>/&part;<i>z</i><sup>2</sup>| &ll; |2<i>k</i> &part;<i>u</i>/&part;<i>z</i>| [2, 5]. Dropping the second-order longitudinal derivative produces the <b>paraxial Helmholtz equation</b> [3, 4]:</p>
+        <div class="equation">&nabla;<sub>&perp;</sub><sup>2</sup><i>u</i> + 2 i <i>k</i> ( &part;<i>u</i> / &part;<i>z</i> ) = 0</div>
+
+        <h3>2. Complex Beam Parameter <i>q</i>(<i>z</i>) &amp; Exact Paraxial Electric Field</h3>
+        <p>A paraboloidal spherical wave <i>u</i><sub>sph</sub> &prop; (1/<i>z</i>) exp[i<i>k&rho;</i><sup>2</sup> / (2<i>z</i>)] (where <i>&rho;</i> = (<i>x</i><sup>2</sup> + <i>y</i><sup>2</sup>)<sup>1/2</sup> is the radial coordinate) satisfies the paraxial Helmholtz equation identically, and because the differential operator is translation-invariant along <i>z</i>, shifting <i>z</i> by any complex constant preserves the solution [3, 5]. Replacing <i>z</i> with the <b>complex radius of curvature</b> (or <b><i>q</i>-parameter</b>) <i>q</i>(<i>z</i>) = <i>z</i> &minus; i<i>z</i><sub>R</sub> displaces the point-source singularity off the real axis onto the imaginary axis, transforming the singular 1/<i>z</i> amplitude into a smooth, finite-energy Gaussian transverse distribution [4, 6]. Separating the real and imaginary parts of 1/<i>q</i>(<i>z</i>) under the exp[i(<i>kz</i> &minus; <i>&omega;t</i>)] sign convention gives [3]:</p>
+        <div class="equation">1 / <i>q</i>(<i>z</i>) = 1 / ( <i>z</i> &minus; i <i>z</i><sub>R</sub> ) = 1 / <i>R</i>(<i>z</i>) + i <i>&lambda;</i> / [ &pi; <i>w</i><sup>2</sup>(<i>z</i>) ]</div>
+        <p>Reconstructing the complete harmonic electric field <i>E</i>(<i>&rho;</i>, <i>z</i>, <i>t</i>) = <i>u</i>(<i>&rho;</i>, <i>z</i>) exp[i(<i>kz</i> &minus; <i>&omega;t</i>)] yields the fundamental <b>TEM<sub>00</sub> Gaussian beam</b> expression [2, 3]:</p>
+        <div class="equation"><i>E</i>(<i>&rho;</i>, <i>z</i>, <i>t</i>) = <i>E</i><sub>0</sub> [ <i>w</i><sub>0</sub> / <i>w</i>(<i>z</i>) ] exp[ &minus;<i>&rho;</i><sup>2</sup> / <i>w</i><sup>2</sup>(<i>z</i>) ] exp( i [ <i>kz</i> + <i>k&rho;</i><sup>2</sup> / (2<i>R</i>(<i>z</i>)) &minus; <i>&zeta;</i>(<i>z</i>) &minus; <i>&omega;t</i> ] )</div>
+        <p>Because the two-dimensional spatial Fourier transform of a Gaussian function is another Gaussian function, a TEM<sub>00</sub> mode preserves its transverse bell profile across every free-space plane, evolving solely in spot radius, axial amplitude, wavefront curvature, and Gouy phase [4, 5].</p>
+
+        <h3>3. Irradiance Distribution, Total Power Conservation &amp; Encircled Energy</h3>
+        <p>Laboratory photodetectors measure time-averaged Poynting flux, or <b>irradiance</b> <i>I</i>(<i>&rho;</i>, <i>z</i>) = (&frac12; <i>c&epsilon;</i><sub>0</sub>)|<i>E</i>(<i>&rho;</i>, <i>z</i>)|<sup>2</sup> [1, 2]. Squaring the modulus of the complex electric field eliminates all oscillatory phase factors and doubles the radial Gaussian exponent [2, 3]:</p>
+        <div class="equation"><i>I</i>(<i>&rho;</i>, <i>z</i>) = <i>I</i><sub>0</sub> [ <i>w</i><sub>0</sub> / <i>w</i>(<i>z</i>) ]<sup>2</sup> exp[ &minus;2<i>&rho;</i><sup>2</sup> / <i>w</i><sup>2</sup>(<i>z</i>) ] = <i>I</i><sub>0</sub> [ 1 + (<i>z</i> / <i>z</i><sub>R</sub>)<sup>2</sup> ]<sup>&minus;1</sup> exp[ &minus;2<i>&rho;</i><sup>2</sup> / <i>w</i><sup>2</sup>(<i>z</i>) ]</div>
+        <p>where <i>I</i><sub>0</sub> &equiv; <i>I</i>(0, 0) is the peak irradiance at the center of the waist. At any plane <i>z</i>, the irradiance drops to 1/e<sup>2</sup> (&approx; 13.53%) of its axial value <i>I</i>(0, <i>z</i>) at <i>&rho;</i> = <i>w</i>(<i>z</i>) (where the electric-field magnitude drops to 1/e &approx; 36.79%) [1, 3]. Solving <i>I</i>(<i>&rho;</i>, <i>z</i>) = &frac12; <i>I</i>(0, <i>z</i>) gives the irradiance <b>Full Width at Half Maximum</b> (FWHM) diameter: <i>D</i><sub>FWHM</sub>(<i>z</i>) = (2 ln 2)<sup>1/2</sup> <i>w</i>(<i>z</i>) &approx; 1.1774 <i>w</i>(<i>z</i>) [4].</p>
+        <p>Integrating <i>I</i>(<i>&rho;</i>, <i>z</i>) over a centered circular aperture of radius <i>a</i> in polar coordinates (d<i>A</i> = 2&pi;<i>&rho;</i> d<i>&rho;</i>) gives the transmitted power <i>P</i>(<i>a</i>) and conserved total beam power <i>P</i><sub>tot</sub> = <i>P</i>(&infin;) [4, 5]:</p>
+        <div class="equation"><i>P</i><sub>tot</sub> = &frac12; &pi; <i>w</i><sub>0</sub><sup>2</sup> <i>I</i><sub>0</sub>, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <i>P</i>(<i>a</i>) / <i>P</i><sub>tot</sub> = 1 &minus; exp[ &minus;2<i>a</i><sup>2</sup> / <i>w</i><sup>2</sup>(<i>z</i>) ]</div>
+        <p>The [<i>w</i><sub>0</sub> / <i>w</i>(<i>z</i>)]<sup>2</sup> axial irradiance decay compensates the <i>w</i><sup>2</sup>(<i>z</i>) cross-sectional area expansion so <i>P</i><sub>tot</sub> remains independent of <i>z</i>. Standard aperture transmission benchmarks follow directly from 1 &minus; exp(&minus;2<i>a</i><sup>2</sup>/<i>w</i><sup>2</sup>): a circular aperture of radius <i>a</i> = <i>w</i>(<i>z</i>) transmits <b>86.47%</b> of the total power; <i>a</i> = 1.5 <i>w</i>(<i>z</i>) transmits <b>98.89%</b>; and <i>a</i> = (&pi;/2)<i>w</i>(<i>z</i>) &approx; 1.571 <i>w</i>(<i>z</i>) transmits <b>99.28%</b>, minimizing hard-edge Fraunhofer ring diffraction [3, 5].</p>
+        <p>Conversely, the <b>instantaneous optical energy density</b> follows the real part of the oscillating field, <i>I</i><sub>inst</sub>(<i>&rho;</i>, <i>z</i>, <i>t</i>) &prop; [Re <i>E</i>(<i>&rho;</i>, <i>z</i>, <i>t</i>)]<sup>2</sup> = <i>I</i>(<i>&rho;</i>, <i>z</i>) cos<sup>2</sup>[<i>kz</i> + <i>k&rho;</i><sup>2</sup>/(2<i>R</i>(<i>z</i>)) &minus; <i>&zeta;</i>(<i>z</i>) &minus; <i>&omega;t</i>], exhibiting two bright intensity fringes per optical wavelength <i>&lambda;</i> (&Delta;<i>z</i> = <i>&lambda;</i>/2 between adjacent cos<sup>2</sup> maxima) [1].</p>
+
+        <h3>4. Spatial Evolution: Rayleigh Range, Divergence, Curvature &amp; Gouy Phase</h3>
+        <p>Fixing the vacuum wavelength <i>&lambda;</i> and minimum waist radius <i>w</i><sub>0</sub> at <i>z</i> = 0 determines four coupled propagation relations [1, 3, 4]:</p>
+        <ul>
+            <li><b>Rayleigh Range (<i>z</i><sub>R</sub>) &amp; Confocal Parameter (<i>b</i>):</b> The propagation distance from the waist at which the beam area &pi;<i>w</i><sup>2</sup>(<i>z</i>) doubles (so <i>w</i>(&plusmn;<i>z</i><sub>R</sub>) = 2<sup>1/2</sup><i>w</i><sub>0</sub> &approx; 1.414 <i>w</i><sub>0</sub> and axial irradiance falls to &frac12;<i>I</i><sub>0</sub>) defines the Rayleigh range [1, 2]:
+                <div class="equation"><i>z</i><sub>R</sub> = &pi; <i>w</i><sub>0</sub><sup>2</sup> / <i>&lambda;</i>, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <i>b</i> = 2 <i>z</i><sub>R</sub> = 2 &pi; <i>w</i><sub>0</sub><sup>2</sup> / <i>&lambda;</i></div>
+                The symmetric interval &minus;<i>z</i><sub>R</sub> &le; <i>z</i> &le; +<i>z</i><sub>R</sub> of total length <i>b</i> = 2<i>z</i><sub>R</sub> is the <b>confocal parameter</b> (or <b>depth of focus</b>) [3, 4]. Because <i>z</i><sub>R</sub> &prop; <i>w</i><sub>0</sub><sup>2</sup>, focusing a beam to a tighter spot quadratically shortens its collimated working zone [2].
+            </li>
+            <li><b>Spot-Size Hyperbola <i>w</i>(<i>z</i>), Far-Field Divergence (<i>&theta;</i>) &amp; <i>M</i><sup>2</sup> Factor:</b> The 1/e<sup>2</sup> radius traces a two-sheeted hyperbola around the propagation axis [1, 4]:
+                <div class="equation"><i>w</i>(<i>z</i>) = <i>w</i><sub>0</sub> [ 1 + (<i>z</i> / <i>z</i><sub>R</sub>)<sup>2</sup> ]<sup>1/2</sup> &nbsp;&nbsp;&rarr;&nbsp;&nbsp; <i>&theta;</i> &equiv; lim<sub><i>z</i>&rarr;&infin;</sub> [ <i>w</i>(<i>z</i>) / <i>z</i> ] = <i>w</i><sub>0</sub> / <i>z</i><sub>R</sub> = <i>&lambda;</i> / ( &pi; <i>w</i><sub>0</sub> )</div>
+                In the far-field Fraunhofer zone (|<i>z</i>| &gg; <i>z</i><sub>R</sub>), <i>w</i>(<i>z</i>) approaches the straight cone asymptotes &plusmn;<i>&theta;z</i> with full 1/e<sup>2</sup> angular spread <i>&Theta;</i> = 2<i>&theta;</i> = 2<i>&lambda;</i> / (&pi;<i>w</i><sub>0</sub>) &approx; 0.637 <i>&lambda;</i>/<i>w</i><sub>0</sub> [1]. The product of waist radius and far-field half-angle is the diffraction-limited <b>Beam Parameter Product</b>: BPP = <i>w</i><sub>0</sub><i>&theta;</i> = <i>&lambda;</i>/&pi;. Multi-mode or aberrated beams exhibit a larger product quantified by the ISO beam propagation factor <i>M</i><sup>2</sup> = (<i>w</i><sub>0,real</sub><i>&theta;</i><sub>real</sub>) / (<i>&lambda;</i>/&pi;) &ge; 1 (with <i>M</i><sup>2</sup> = 1 for a pure TEM<sub>00</sub> mode) [5].
+            </li>
+            <li><b>Wavefront Radius of Curvature <i>R</i>(<i>z</i>):</b> Near the axis, constant-phase surfaces form spherical caps of radius [3, 4]:
+                <div class="equation"><i>R</i>(<i>z</i>) = <i>z</i> [ 1 + (<i>z</i><sub>R</sub> / <i>z</i>)<sup>2</sup> ] = ( <i>z</i><sup>2</sup> + <i>z</i><sub>R</sub><sup>2</sup> ) / <i>z</i>, &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; <i>&kappa;</i>(<i>z</i>) &equiv; 1 / <i>R</i>(<i>z</i>) = <i>z</i> / ( <i>z</i><sup>2</sup> + <i>z</i><sub>R</sub><sup>2</sup> )</div>
+                Whereas a point-source spherical wave has <i>R</i>(<i>z</i>) = <i>z</i> &rarr; 0 at its origin, a Gaussian beam has <b>planar wavefronts</b> (<i>R</i>(0) = &infin;, <i>&kappa;</i>(0) = 0) at the waist <i>z</i> = 0 [2, 3]. Setting d<i>&kappa;</i>/d<i>z</i> = 0 shows that wavefront curvature reaches its extrema |<i>&kappa;</i>|<sub>max</sub> = 1/(2<i>z</i><sub>R</sub>)&mdash;corresponding to the <b>minimum radius of curvature</b> |<i>R</i>|<sub>min</sub> = 2<i>z</i><sub>R</sub>&mdash;at the Rayleigh planes <i>z</i> = &plusmn;<i>z</i><sub>R</sub>, before relaxing toward <i>R</i>(<i>z</i>) &approx; <i>z</i> in the far field [3, 4]. Under standard sign conventions, <i>R</i>(<i>z</i>) &lt; 0 for <i>z</i> &lt; 0 (converging wavefronts) and <i>R</i>(<i>z</i>) &gt; 0 for <i>z</i> &gt; 0 (diverging wavefronts) [4].
+            </li>
+            <li><b>Gouy Phase Shift <i>&zeta;</i>(<i>z</i>):</b> Propagating through focus advances the axial phase relative to an unconfined plane wave <i>kz</i> [2, 5]:
+                <div class="equation"><i>&zeta;</i>(<i>z</i>) = tan<sup>&minus;1</sup>( <i>z</i> / <i>z</i><sub>R</sub> ), &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &Delta;<i>&zeta;</i> = <i>&zeta;</i>(+&infin;) &minus; <i>&zeta;</i>(&minus;&infin;) = (&pi;/2) &minus; (&minus;&pi;/2) = &pi;</div>
+                Confining a beam transversely to waist <i>w</i><sub>0</sub> introduces transverse wavevector spread &lang;<i>k</i><sub>&perp;</sub><sup>2</sup>&rang; &sim; 2/<i>w</i><sub>0</sub><sup>2</sup>; because <i>k</i><sub><i>z</i></sub> = (<i>k</i><sup>2</sup> &minus; <i>k</i><sub>&perp;</sub><sup>2</sup>)<sup>1/2</sup> &approx; <i>k</i> &minus; <i>k</i><sub>&perp;</sub><sup>2</sup>/(2<i>k</i>) &lt; <i>k</i>, the effective axial wavenumber near focus is slightly smaller than <i>k</i> (local phase velocity <i>&omega;</i>/<i>k</i><sub><i>z</i></sub> &gt; <i>c</i>), shifting the wavefronts ahead by &pi; radians (&lambda;/2, or one full cos<sup>2</sup> intensity fringe in Figure 5) from &minus;&infin; to +&infin; [2, 5].
+            </li>
+        </ul>
+
+        <h3>5. Computational Implementation, Paraxial Breakdown &amp; Caveats</h3>
+        <ul>
+            <li><b>Singularity-Free Curvature &amp; Sub-Pixel Peak Capture:</b> The JavaScript physics solver computes wavefront curvature via <i>&kappa;</i>(<i>z</i>) = <i>z</i> / (<i>z</i><sup>2</sup> + <i>z</i><sub>R</sub><sup>2</sup>) to avoid 1/0 branch jumps at <i>z</i> = 0. When a tightly focused spot in Fixed Physical Lab Coordinates falls narrower than one screen pixel, Figures 1, 4, and 5 evaluate exact sub-pixel axis crossings while Figure 2 augments its uniform grid with a 41-point (&minus;3<i>w</i>(<i>z</i>) to +3<i>w</i>(<i>z</i>)) peak-anchored stencil to prevent sub-pixel amplitude loss.</li>
+            <li><b>Macroscopic Carrier Scaling in Figure 5:</b> Because a visible wavelength <i>&lambda;</i> &approx; 633 nm oscillates ~10<sup>7</sup> times across a multi-meter optical table, literal cos<sup>2</sup>(<i>kz</i>) evaluation would alias on any finite pixel grid [1]. Figure 5 scales the visual carrier wavenumber <i>K</i><sub>vis</sub> &prop; 1/<i>&lambda;</i> while evaluating normalized spherical sagitta via 2(<i>z</i>/<i>z</i><sub>R</sub>) / [1 + (<i>z</i>/<i>z</i><sub>R</sub>)<sup>2</sup>] and preserving the exact Gouy phase <i>&zeta;</i>(<i>z</i>) = tan<sup>&minus;1</sup>(<i>z</i>/<i>z</i><sub>R</sub>).</li>
+            <li><b>Breakdown of the Scalar Paraxial Approximation:</b> Dropping &part;<sup>2</sup><i>u</i>/&part;<i>z</i><sup>2</sup> and assuming purely transverse polarization requires sin <i>&theta;</i> &approx; tan <i>&theta;</i> &approx; <i>&theta;</i>, which holds within ~1% for half-angles <i>&theta;</i> &le; 0.25 rad (&approx; 14.3&deg;, corresponding to <i>w</i><sub>0</sub> &ge; 1.27 <i>&lambda;</i>, or numerical aperture NA &#8818; 0.25) [4, 5]. Focusing to sub-wavelength waists (<i>w</i><sub>0</sub> &#8818; <i>&lambda;</i>) generates strong longitudinal electric-field components <i>E</i><sub><i>z</i></sub> at focus that require full vectorial Maxwell diffraction models [5].</li>
+        </ul>
+
+        <div class="references">
+            <b>References:</b>
+            <ol>
+                <li>Hecht, E. <i>Optics</i>, 5th ed. Pearson Education, 2017 (Section 13.1.4: Gaussian Laserbeams).</li>
+                <li>Peatross, J., and M. Ware. <i>Physics of Light and Optics</i>, 2015 ed. Brigham Young University (Chapter 11, Section 11.6: Gaussian Laser Beams).</li>
+                <li>Pedrotti, F. L., L. M. Pedrotti, and L. S. Pedrotti. <i>Introduction to Optics</i>, 3rd ed. Pearson Education, 2007 (Chapter 27: Characteristics of Laser Beams).</li>
+                <li>Saleh, B. E. A., and M. C. Teich. <i>Fundamentals of Photonics</i>, 3rd ed. John Wiley &amp; Sons, 2019 (Chapter 3: Beam Optics).</li>
+                <li>Siegman, A. E. <i>Lasers</i>. University Science Books, 1986 (Chapters 16&ndash;17: Wave Optics and Gaussian Beams).</li>
+                <li>Kogelnik, H., and T. Li. "Laser Beams and Resonators." <i>Applied Optics</i>, vol. 5, no. 10, 1966, pp. 1550&ndash;1567.</li>
+            </ol>
+        </div>
+    </details>
+
+    <!-- ==================================================================== -->
+    <!-- GUIDED STUDENT EXPLORATIONS                                          -->
+    <!-- ==================================================================== -->
+    <details class="theory-appendix">
+        <summary><h2>Guided Explorations: Virtual Laser Beam Metrology</h2></summary>
+        <p>The six exercises below use the interactive controls, coordinate-frame modes, and plot crosshairs to test core laws of TEM<sub>00</sub> propagation. Click the indicated preset button at the start of each exercise to establish a clean baseline.</p>
+
+        <div class="exploration-grid">
+            <div class="exploration-card">
+                <h3>Exercise 1: Waist&ndash;Divergence Reciprocity &amp; Beam Parameter Product</h3>
+                <p><b>Objective:</b> Observe how diffraction couples minimum waist radius <i>w</i><sub>0</sub> inversely to far-field divergence <i>&theta;</i> = <i>&lambda;</i> / (&pi;<i>w</i><sub>0</sub>) and quadratically to Rayleigh range <i>z</i><sub>R</sub> = &pi;<i>w</i><sub>0</sub><sup>2</sup> / <i>&lambda;</i> while preserving the invariant <b>Beam Parameter Product</b> (BPP = <i>w</i><sub>0</sub><i>&theta;</i> = <i>&lambda;</i>/&pi;).</p>
+                <p><b>Procedure:</b> Set <b>Viewport Coordinate Frame</b> to <b>Fixed Physical Lab Frame</b>. Toggle sequentially across <b>HeNe 632.8 nm</b> (<i>w</i><sub>0</sub> = 0.50 mm), <b>DPSS 532 nm</b> (<i>w</i><sub>0</sub> = 0.12 mm), and <b>Diode 405 nm</b> (<i>w</i><sub>0</sub> = 1.20 mm) while comparing Figure 4. Next, return to <b>HeNe 632.8 nm</b> and set <b>Waist Radius (<i>w</i><sub>0</sub>)</b> to 0.25 mm, 0.50 mm, and 1.00 mm.</p>
+                <p><b>Quantitative Check:</b> Verify at <i>&lambda;</i> = 632.8 nm that doubling <i>w</i><sub>0</sub> from 0.25 mm &rarr; 0.50 mm &rarr; 1.00 mm quadruples <i>z</i><sub>R</sub> (0.310 m &rarr; 1.241 m &rarr; 4.965 m) and halves <i>&theta;</i> (0.806 &rarr; 0.403 &rarr; 0.201 mrad), while BPP remains constant at 0.201 mm&middot;mrad.</p>
+            </div>
+
+            <div class="exploration-card">
+                <h3>Exercise 2: Axial Irradiance Decay, Spot Hyperbola &amp; Power Conservation</h3>
+                <p><b>Objective:</b> Verify that on-axis irradiance decays as [1 + (<i>z</i>/<i>z</i><sub>R</sub>)<sup>2</sup>]<sup>&minus;1</sup> while the beam area expands as [1 + (<i>z</i>/<i>z</i><sub>R</sub>)<sup>2</sup>], keeping spatially integrated optical power <i>P</i><sub>tot</sub> = &frac12;&pi;<i>w</i><sub>0</sub><sup>2</sup><i>I</i><sub>0</sub> conserved across all planes <i>z</i>.</p>
+                <p><b>Procedure:</b> Click <b>HeNe 632.8 nm</b> (<i>I</i><sub>0</sub> = 1.00 mW/mm&sup2;, <i>w</i><sub>0</sub> = 0.50 mm). Step <b>Axial Plane (<i>z</i> / <i>z</i><sub>R</sub>)</b> through 0.000, 1.000 (click <b>+1 <i>z</i><sub>R</sub></b>), 2.000, and 3.000 while comparing the active slice against the dashed waist envelope in Figure 2 and orbiting Figure 3.</p>
+                <p><b>Quantitative Check:</b> Confirm that <i>w</i>(<i>z</i>) follows 0.500, 0.707 (2<sup>1/2</sup><i>w</i><sub>0</sub>), 1.118 (5<sup>1/2</sup><i>w</i><sub>0</sub>), and 1.581 mm (10<sup>1/2</sup><i>w</i><sub>0</sub>); <b>Axial <i>I</i>(0, <i>z</i>)</b> drops through 1.000, 0.500, 0.200, and 0.100 mW/mm&sup2;; and <i>P</i><sub>tot</sub> remains constant at 0.393 mW.</p>
+            </div>
+
+            <div class="exploration-card">
+                <h3>Exercise 3: Wavefront Curvature Extremum at the Rayleigh Planes</h3>
+                <p><b>Objective:</b> Demonstrate why a Gaussian beam's wavefronts are flattest at the waist (<i>z</i> = 0) and far field (|<i>z</i>| &gg; <i>z</i><sub>R</sub>), attaining their <b>tightest spherical curvature</b> |<i>R</i>|<sub>min</sub> = 2<i>z</i><sub>R</sub> at <i>z</i> = &plusmn;<i>z</i><sub>R</sub> rather than at focus.</p>
+                <p><b>Procedure:</b> Click <b>HeNe 632.8 nm</b> (<i>z</i><sub>R</sub> = 1.241 m) and drag the red observation-plane marker across Figures 4 and 5 from <i>z</i>/<i>z</i><sub>R</sub> = &minus;3.000 through 0.000 to +3.000 while monitoring <b>Wavefront <i>R</i>(<i>z</i>)</b> and the phase-front arcs in Figure 5.</p>
+                <p><b>Quantitative Check:</b> Verify that <i>R</i>(<i>z</i>) transitions from converging (&minus;4.137 m at &minus;3<i>z</i><sub>R</sub>) to its negative extremum &minus;2.482 m (&minus;2<i>z</i><sub>R</sub>) at &minus;1<i>z</i><sub>R</sub>, passes through &infin; (planar) at <i>z</i> = 0, hits +2.482 m (+2<i>z</i><sub>R</sub>) at +1<i>z</i><sub>R</sub>, and relaxes to +4.137 m ((10/3)<i>z</i><sub>R</sub>) at +3<i>z</i><sub>R</sub>.</p>
+            </div>
+
+            <div class="exploration-card">
+                <h3>Exercise 4: Direct Observation of the Gouy Phase Shift Across Focus</h3>
+                <p><b>Objective:</b> Track the axial phase advance <i>&zeta;</i>(<i>z</i>) = tan<sup>&minus;1</sup>(<i>z</i>/<i>z</i><sub>R</sub>) across focus by comparing Gaussian cos<sup>2</sup> intensity fringes against the unconfined plane-wave reference strip cos<sup>2</sup>(<i>kz</i> &minus; <i>&omega;t</i>).</p>
+                <p><b>Procedure:</b> Click <b>HeNe 632.8 nm</b>, uncheck <b>Animate Optical Phase (<i>&omega;t</i>)</b> to freeze a static snapshot, ensure <b>Show Plane-Wave Gouy Reference</b> is checked, and compare axial fringe crests against the top strip in Figure 5 at <i>z</i>/<i>z</i><sub>R</sub> = &minus;3.000, &minus;1.000, 0.000, +1.000, and +3.000.</p>
+                <p><b>Quantitative Check:</b> Confirm that axial crests align exactly with the plane-wave strip at <i>z</i> = 0 (<i>&zeta;</i> = 0.00&deg;) while shifting from &minus;71.57&deg; (&minus;1.249 rad) at &minus;3<i>z</i><sub>R</sub> through &plusmn;45.00&deg; at &plusmn;<i>z</i><sub>R</sub> to +71.57&deg; (+1.249 rad) at +3<i>z</i><sub>R</sub>&mdash;spanning 143.13&deg; (79.5% of the asymptotic 180&deg; = &pi; shift, or ~0.80 of a full [Re(<i>E</i>)]&sup2; fringe).</p>
+            </div>
+
+            <div class="exploration-card">
+                <h3>Exercise 5: Sensor Saturation Wings &amp; Encircled Power Aperture Sizing</h3>
+                <p><b>Objective:</b> Use the radial encircled power curve <i>P</i>(<i>&rho;</i>)/<i>P</i><sub>tot</sub> = 1 &minus; exp[&minus;2<i>&rho;</i><sup>2</sup>/<i>w</i><sup>2</sup>(<i>z</i>)] to size clear optical apertures, and relate 2D camera core saturation to the Gaussian tail profile.</p>
+                <p><b>Procedure:</b> Click <b>HeNe 632.8 nm</b> (<i>z</i> = 0, <i>w</i><sub>0</sub> = 0.50 mm) and ensure <b>Show Encircled Power</b> is checked. Hover across Figure 2 to read <i>P</i>(<i>&rho;</i>)/<i>P</i><sub>tot</sub> at key radii. Next, raise <b>Peak Irradiance (<i>I</i><sub>0</sub>)</b> to 20.00 mW/mm&sup2; and compare the saturated core in Figure 1 against the amber <i>I</i><sub>sat</sub> = 1.00 mW/mm&sup2; line in Figure 2.</p>
+                <p><b>Quantitative Check:</b> Verify encircled power reaches 50.0% at <i>&rho;</i> = 0.294 mm (HWHM), 86.5% at 0.500 mm (<i>w</i><sub>0</sub>), 98.9% at 0.750 mm (1.5<i>w</i><sub>0</sub>), and 99.3% at 0.785 mm ((&pi;/2)<i>w</i><sub>0</sub>); confirm at <i>I</i><sub>0</sub> = 20.00 mW/mm&sup2; that the saturation radius expands to <i>&rho;</i><sub>sat</sub> = <i>w</i><sub>0</sub>[&frac12; ln(20)]<sup>1/2</sup> = 0.612 mm.</p>
+            </div>
+
+            <div class="exploration-card">
+                <h3>Exercise 6: Constant-Power Focusing &amp; Non-Paraxial Breakdown</h3>
+                <p><b>Objective:</b> Model focusing a fixed-power laser beam to progressively tighter waists, and identify the sub-wavelength regime where scalar paraxial theory violates sin <i>&theta;</i> &approx; <i>&theta;</i>.</p>
+                <p><b>Procedure:</b> Click <b>HeNe 632.8 nm</b> (<i>P</i><sub>tot</sub> = 0.393 mW), set <b>When Changing Waist (<i>w</i><sub>0</sub>)</b> to <b>Hold Total Power (Ptot) Fixed &rarr; Scale I0</b>, and switch <b>Viewport Coordinate Frame</b> to <b>Scale-Invariant Frame (&plusmn;3w0, &plusmn;3zR)</b>. Enter 0.25, 0.05, and 0.0008 mm (0.8 &mu;m) into the <i>w</i><sub>0</sub> number box.</p>
+                <p><b>Quantitative Check:</b> Verify at fixed <i>P</i><sub>tot</sub> = 0.393 mW that halving <i>w</i><sub>0</sub> to 0.25 mm quadruples <i>I</i><sub>0</sub> to 4.00 mW/mm&sup2;, shrinking to 0.05 mm boosts <i>I</i><sub>0</sub> 100&times; to 100.0 mW/mm&sup2;, and focusing to 0.0008 mm drives <i>&theta;</i> = 251.8 mrad (14.43&deg;), triggering the <b>Paraxial Limit Warning</b> (<i>&theta;</i> &gt; 0.25 rad).</p>
+            </div>
+        </div>
+    </details>
+
+    <div class="footer-credit">
+        Authored by E. U. Donev. HTML/JS generated in collaboration with Gemini AI. Paraxial Gaussian beam formulations adapted from E. Hecht, <i>Optics</i> (5th ed., 2017), J. Peatross &amp; M. Ware, <i>Physics of Light and Optics</i> (2015), and B. E. A. Saleh &amp; M. C. Teich, <i>Fundamentals of Photonics</i> (3rd ed., 2019).
+    </div>
+</div>
+
+<script>
+    // ============================================================================
+    // 1. PHYSICAL CONSTANTS & CENTRAL SIMULATOR STATE
+    // ============================================================================
+    /**
+     * Physical & Display Constants:
+     * - DEG2RAD / RAD2DEG: Exact angular conversion constants.
+     * - SENSOR_SAT_MW_MM2: Reference saturation ceiling (1.00 mW/mm^2) of the simulated
+     *   CMOS/CCD beam profiler in Figures 1, 4, and 5. Driving I0 past 1.00 mW/mm^2
+     *   saturates the central core on the 2D density plots while exposing low-irradiance
+     *   Gaussian wings, and displays a corresponding amber threshold line on Figure 2.
+     * - PARAXIAL_MAX_RAD: Upper half-angle divergence limit (0.25 rad ~ 14.32 deg,
+     *   where w0 ~ 1.27 * lambda) beyond which sin(theta) != theta exceeds ~1% error.
+     */
+    const DEG2RAD = Math.PI / 180.0;
+    const RAD2DEG = 180.0 / Math.PI;
+    const SENSOR_SAT_MW_MM2 = 1.00;
+    const PARAXIAL_MAX_RAD = 0.25;
+    const SQRT_2LN2 = Math.sqrt(2.0 * Math.LN2); // 1.1774100225 (D_FWHM / w(z) factor)
+
+    /**
+     * Central Mutable Simulator State:
+     * Stores all laser parameters, axial plane coordinates, viewport reference bounds,
+     * 3D camera orbit angles, interactive hover/drag coordinates, and animation phase.
+     */
+    const state = {
+        hwPreset: 'hene',                     // 'hene' | 'dpss' | 'violet' | 'custom'
+        lambda_nm: 632.8,                     // Optical wavelength in vacuum [nm]
+        w0_mm: 0.50,                          // Minimum 1/e^2 waist radius at z = 0 [mm]
+        I0: 1.00,                             // Peak on-axis irradiance I(0, 0) at waist [mW/mm^2]
+        Ptot_mW: 0.5 * Math.PI * 0.25 * 1.00, // Conserved total optical power [mW] (~0.3927 mW)
+        powerLock: 'hold-i0',                 // 'hold-i0' | 'hold-ptot' when w0_mm changes
+        zRatio: 0.000,                        // Dimensionless axial coordinate z / z_R in [-3, +3]
+        coordMode: 'physical',                // 'physical' (Fixed Lab mm & m) | 'normalized' (+-3w0, +-3z_R)
+        refRBound_mm: 1.80,                   // Transverse half-window [mm] in Fixed Physical Lab mode
+        refZBound_m: 3.75,                    // Longitudinal half-window [m] in Fixed Physical Lab mode
+        showEnvelopes: true,                  // Overlay 1/e^2 w(z) and FWHM contours
+        showEncircled: true,                  // Overlay radial encircled power P(rho)/P_tot on Figure 2
+        animatePhase: true,                   // Advance optical carrier phase omega*t on Figure 5
+        showGouyRef: true,                    // Show unobstructed plane-wave reference strip on Figure 5
+        scanningZ: false,                     // Auto-Scan z continuous sweep flag
+        scanDir: 1,                           // Auto-Scan z direction (+1 or -1)
+        phaseTimeRad: 0.0,                    // Temporal carrier phase omega*t [rad] for Figure 5 animation
+        isoAzimDeg: 45.0,                     // Figure 3 3D orbit azimuth angle [deg]
+        isoElevDeg: 30.0,                     // Figure 3 3D orbit elevation tilt [deg]
+        isoDragging: false,                   // Mouse drag flag for Figure 3 orbit rotation
+        isoLastX: 0,                          // Previous mouse X during 3D orbit drag
+        isoLastY: 0,                          // Previous mouse Y during 3D orbit drag
+        sideDragging: false,                  // Horizontal z-cursor drag flag on Figures 4 & 5
+        hoverTransX_mm: null,                 // Hover x-coordinate [mm] synced across Figures 1 & 2
+        hoverTransY_mm: null                  // Hover y-coordinate [mm] on Figure 1 (0 on Figure 2)
+    };
+
+    // ============================================================================
+    // 2. DOM ELEMENT REGISTRY & FORMATTING UTILITIES
+    // ============================================================================
+    const els = {
+        btnPresetHene: document.getElementById('btn-preset-hene'),
+        btnPresetDpss: document.getElementById('btn-preset-dpss'),
+        btnPresetViolet: document.getElementById('btn-preset-violet'),
+
+        lambdaRange: document.getElementById('lambda-range'),
+        lambdaNum: document.getElementById('lambda-num'),
+        w0Range: document.getElementById('w0-range'),
+        w0Num: document.getElementById('w0-num'),
+        powerLock: document.getElementById('power-lock'),
+        i0Range: document.getElementById('i0-range'),
+        i0Num: document.getElementById('i0-num'),
+
+        zRange: document.getElementById('z-range'),
+        zNum: document.getElementById('z-num'),
+        btnWaist: document.getElementById('btn-waist'),
+        btnRayleigh: document.getElementById('btn-rayleigh'),
+        btnScanZ: document.getElementById('btn-scan-z'),
+
+        coordMode: document.getElementById('coord-mode'),
+        btnReanchor: document.getElementById('btn-reanchor'),
+
+        chkEnvelopes: document.getElementById('chk-envelopes'),
+        chkEncircled: document.getElementById('chk-encircled'),
+        chkAnimatePhase: document.getElementById('chk-animate-phase'),
+        chkGouyRef: document.getElementById('chk-gouy-ref'),
+
+        valZrB: document.getElementById('val-zr-b'),
+        valDiv: document.getElementById('val-div'),
+        valPtot: document.getElementById('val-ptot'),
+        valZPhys: document.getElementById('val-z-phys'),
+        valWz: document.getElementById('val-wz'),
+        valRz: document.getElementById('val-rz'),
+        valGouy: document.getElementById('val-gouy'),
+        valIz: document.getElementById('val-iz'),
+        paraxialWarning: document.getElementById('paraxial-warning'),
+
+        isoStatusBadge: document.getElementById('iso-status-badge'),
+        btnResetIso: document.getElementById('btn-reset-iso'),
+
+        c2dCanvas: document.getElementById('transverse2d'),
+        c1dCanvas: document.getElementById('transverse1d'),
+        c3dCanvas: document.getElementById('transverse3d'),
+        sideCanvas: document.getElementById('sideview'),
+        instCanvas: document.getElementById('instview')
+    };
+
+    const ctx2d   = els.c2dCanvas.getContext('2d');
+    const ctx1d   = els.c1dCanvas.getContext('2d');
+    const ctx3d   = els.c3dCanvas.getContext('2d');
+    const ctxSide = els.sideCanvas.getContext('2d');
+    const ctxInst = els.instCanvas.getContext('2d');
+
+    /**
+     * Safely parses and clamps a numeric input using Number.isFinite() so valid zero
+     * settings (such as z / z_R = 0.000 at the waist) are never overwritten by JS
+     * falsy || fallback evaluation.
+     */
+    function readControlValue(inputEl, minVal, maxVal, fallbackVal) {
+        const parsed = parseFloat(inputEl.value);
+        if (!Number.isFinite(parsed)) {
+            return fallbackVal;
+        }
+        return Math.max(minVal, Math.min(maxVal, parsed));
+    }
+
+    /**
+     * Formats signed floating-point numbers using the typographic Unicode minus sign
+     * (\u2212) rather than an ASCII hyphen, suppressing "-0.00" near zero.
+     */
+    function fmtSigned(val, decimals, plusPrefix = false) {
+        const eps = 0.5 * Math.pow(10, -decimals);
+        if (Math.abs(val) < eps) {
+            return (plusPrefix ? '+' : '') + (0).toFixed(decimals);
+        }
+        const sign = (val < 0) ? '\u2212' : (plusPrefix ? '+' : '');
+        return sign + Math.abs(val).toFixed(decimals);
+    }
+
+    /**
+     * Formats physical axial lengths cleanly across orders of magnitude (um, mm, m).
+     */
+    function fmtLengthMeters(val_m, signed = false) {
+        const absM = Math.abs(val_m);
+        if (absM < 1.0e-12) return '0.000 m';
+        const sign = (val_m < 0) ? '\u2212' : (signed ? '+' : '');
+        if (absM < 1.0e-3) {
+            return `${sign}${(absM * 1.0e6).toFixed(1)} \u03BCm`;
+        }
+        if (absM < 0.10) {
+            return `${sign}${(absM * 1.0e3).toFixed(2)} mm`;
+        }
+        if (absM < 100.0) {
+            return `${sign}${absM.toFixed(3)} m`;
+        }
+        return `${sign}${absM.toFixed(1)} m`;
+    }
+
+    /**
+     * Formats transverse radial lengths [mm] cleanly across um and mm regimes.
+     */
+    function fmtRadiusMm(val_mm) {
+        const absMm = Math.abs(val_mm);
+        if (absMm > 0 && absMm < 0.05) {
+            return `${(val_mm * 1000.0).toFixed(2)} \u03BCm`;
+        }
+        return `${val_mm.toFixed(3)} mm`;
+    }
+
+    /**
+     * Formats irradiance values [mW/mm^2] across standard and tightly focused regimes.
+     */
+    function fmtIrradiance(val) {
+        if (val >= 10000.0) {
+            return `${val.toExponential(2)} mW/mm\u00B2`;
+        }
+        if (val >= 100.0) {
+            return `${val.toFixed(1)} mW/mm\u00B2`;
+        }
+        return `${val.toFixed(3)} mW/mm\u00B2`;
+    }
+
+    /**
+     * Selects a clean 1-2-5 decade physical scale-bar length so that the rendered bar
+     * always occupies roughly targetFrac (~22%) of the viewport span without overflowing.
+     */
+    function chooseNiceScaleBar(fullSpan, unitType) {
+        const target = Math.max(1.0e-9, fullSpan * 0.22);
+        const exp10 = Math.floor(Math.log10(target));
+        const pow10 = Math.pow(10, exp10);
+        const norm = target / pow10;
+        const mult = (norm < 1.5) ? 1 : (norm < 3.5) ? 2 : (norm < 7.5) ? 5 : 10;
+        const val = mult * pow10;
+
+        let label = '';
+        if (unitType === 'mm') {
+            if (val < 0.05) {
+                label = `${Math.round(val * 1000 * 100) / 100} \u03BCm`;
+            } else {
+                label = `${Number(val.toPrecision(3))} mm`;
+            }
+        } else {
+            if (val < 1.0e-3) {
+                label = `${Number((val * 1.0e6).toPrecision(3))} \u03BCm`;
+            } else if (val < 1.0) {
+                label = `${Number((val * 1.0e3).toPrecision(3))} mm`;
+            } else {
+                label = `${Number(val.toPrecision(3))} m`;
+            }
+        }
+        return { val, label };
+    }
+
+    // ============================================================================
+    // 3. PARAXIAL GAUSSIAN BEAM PHYSICS ENGINE
+    // ============================================================================
+    /**
+     * Perceptual Wavelength-to-sRGB Color Mapping (380 - 780 nm):
+     * Maps vacuum wavelength [nm] to an 8-bit [R, G, B] triplet with smooth photopic
+     * roll-off across the violet (380-420 nm) and near-IR (700-780 nm) spectral margins.
+     */
+    function wavelengthToRGB(wl_nm) {
+        let R = 0.0, G = 0.0, B = 0.0, factor = 1.0;
+        const w = Number(wl_nm);
+
+        if (w >= 380 && w < 440) {
+            R = -(w - 440) / (440 - 380); G = 0.0; B = 1.0;
+        } else if (w >= 440 && w < 490) {
+            R = 0.0; G = (w - 440) / (490 - 440); B = 1.0;
+        } else if (w >= 490 && w < 510) {
+            R = 0.0; G = 1.0; B = -(w - 510) / (510 - 490);
+        } else if (w >= 510 && w < 580) {
+            R = (w - 510) / (580 - 510); G = 1.0; B = 0.0;
+        } else if (w >= 580 && w < 645) {
+            R = 1.0; G = -(w - 645) / (645 - 580); B = 0.0;
+        } else if (w >= 645 && w <= 780) {
+            R = 1.0; G = 0.0; B = 0.0;
+        }
+
+        if (w >= 380 && w < 420) {
+            factor = 0.32 + 0.68 * (w - 380) / (420 - 380);
+        } else if (w > 700 && w <= 780) {
+            factor = 0.32 + 0.68 * (780 - w) / (780 - 700);
+        }
+
+        return [
+            Math.max(0, Math.min(255, Math.round(255 * R * factor))),
+            Math.max(0, Math.min(255, Math.round(255 * G * factor))),
+            Math.max(0, Math.min(255, Math.round(255 * B * factor)))
+        ];
+    }
+
+    /**
+     * Master Paraxial TEM00 Beam Solver:
+     * Computes all exact longitudinal and transverse beam parameters from state.lambda_nm,
+     * state.w0_mm, state.I0, and state.zRatio:
+     *   - Rayleigh range: z_R = pi * w0^2 / lambda [m]
+     *   - Confocal parameter: b = 2 * z_R [m]
+     *   - Half-angle divergence: theta = lambda / (pi * w0) [rad]
+     *   - Conserved total power: P_tot = (pi / 2) * w0^2 * I0 [mW]
+     *   - Local 1/e^2 spot radius: w(z) = w0 * sqrt(1 + (z/z_R)^2) [mm]
+     *   - Singularity-free wavefront curvature: kappa(z) = z / (z^2 + z_R^2) [m^-1]
+     *   - Gouy phase shift: zeta(z) = atan(z / z_R) [rad]
+     *   - Active viewport half-spans: rBound_mm [mm] and zBound_m [m]
+     */
+    function computeBeamMetrics() {
+        const lambda_m = state.lambda_nm * 1.0e-9;
+        const w0_m = state.w0_mm * 1.0e-3;
+
+        const zR_m = (Math.PI * w0_m * w0_m) / lambda_m;
+        const b_m = 2.0 * zR_m;
+        const theta_rad = lambda_m / (Math.PI * w0_m);
+        const theta_mrad = theta_rad * 1000.0;
+        const bpp_mm_mrad = state.w0_mm * theta_mrad;
+        const Ptot_mW = 0.5 * Math.PI * state.w0_mm * state.w0_mm * state.I0;
+
+        const z_m = state.zRatio * zR_m;
+        const lorentz = 1.0 / (1.0 + state.zRatio * state.zRatio);
+        const wz_mm = state.w0_mm * Math.sqrt(1.0 + state.zRatio * state.zRatio);
+        const fwhm_mm = SQRT_2LN2 * wz_mm;
+        const Iz = state.I0 * lorentz;
+
+        // Wavefront curvature kappa(z) = 1 / R(z) = z / (z^2 + z_R^2) avoids 1/0 at z = 0
+        const kappa_inv_m = z_m / (z_m * z_m + zR_m * zR_m);
+        const Rz_m = (Math.abs(state.zRatio) < 1.0e-7) ? Infinity : (1.0 / kappa_inv_m);
+        const gouy_rad = Math.atan(state.zRatio);
+        const gouy_deg = gouy_rad * RAD2DEG;
+
+        const rBound_mm = (state.coordMode === 'normalized') ? (3.0 * state.w0_mm) : state.refRBound_mm;
+        const zBound_m  = (state.coordMode === 'normalized') ? (3.0 * zR_m) : state.refZBound_m;
+
+        return {
+            lambda_m,
+            w0_m,
+            zR_m,
+            b_m,
+            theta_rad,
+            theta_mrad,
+            bpp_mm_mrad,
+            Ptot_mW,
+            z_m,
+            lorentz,
+            wz_mm,
+            fwhm_mm,
+            Iz,
+            kappa_inv_m,
+            Rz_m,
+            gouy_rad,
+            gouy_deg,
+            rBound_mm,
+            zBound_m,
+            rgb: wavelengthToRGB(state.lambda_nm),
+            nonParaxial: theta_rad > PARAXIAL_MAX_RAD
+        };
+    }
+
+    /**
+     * Evaluates time-averaged Gaussian irradiance I(rho, z) [mW/mm^2] at radial
+     * coordinate rho_mm [mm] and axial coordinate z_m [m].
+     */
+    function evalIrradiance(rho_mm, z_m, metrics) {
+        const u = z_m / metrics.zR_m;
+        const invFactor = 1.0 / (1.0 + u * u);
+        const wz2 = state.w0_mm * state.w0_mm * (1.0 + u * u);
+        return state.I0 * invFactor * Math.exp((-2.0 * rho_mm * rho_mm) / wz2);
+    }
+
+    /**
+     * Maps raw irradiance I [mW/mm^2] onto an opaque dark-floor RGB pixel using
+     * square-root perceptual gamma (0.5) normalized to SENSOR_SAT_MW_MM2 = 1.00 mW/mm^2.
+     * Pixels exceeding SENSOR_SAT_MW_MM2 blend smoothly toward white-hot core saturation
+     * just like an overexposed CMOS/CCD beam-profiler frame.
+     */
+    function irradianceToSensorRGB(I_val, baseRgb) {
+        const norm = Math.max(0.0, I_val / SENSOR_SAT_MW_MM2);
+        const clamped = Math.min(1.0, norm);
+        const gammaBright = Math.pow(clamped, 0.5);
+        const overSat = (norm > 1.0) ? Math.min(1.0, (norm - 1.0) / 1.5) : 0.0;
+
+        const floorR = 12, floorG = 16, floorB = 22;
+        const r = floorR + (baseRgb[0] - floorR) * gammaBright;
+        const g = floorG + (baseRgb[1] - floorG) * gammaBright;
+        const b = floorB + (baseRgb[2] - floorB) * gammaBright;
+
+        return [
+            Math.round(r + (255 - r) * 0.82 * overSat),
+            Math.round(g + (255 - g) * 0.82 * overSat),
+            Math.round(b + (255 - b) * 0.82 * overSat)
+        ];
+    }
+
+    // ============================================================================
+    // 4. CANVAS 1: 2D TRANSVERSE SENSOR VIEW (transverse2d)
+    // ============================================================================
+    /**
+     * Renders Figure 1: Simulated 2D CMOS/CCD Transverse Beam-Profiler Image I(x, y, z).
+     * Includes calibrated spatial axes, sub-pixel center capture for microscopic waists,
+     * 1/e^2 w(z) and FWHM contour circles, adaptive scale bar, and hover readout.
+     */
+    function renderTransverse2D(metrics) {
+        const w = els.c2dCanvas.width;
+        const h = els.c2dCanvas.height;
+        ctx2d.clearRect(0, 0, w, h);
+
+        ctx2d.fillStyle = '#0f1419';
+        ctx2d.fillRect(0, 0, w, h);
+
+        const padL = 52, padT = 16, plotS = 286;
+        const padB = h - padT - plotS;
+        const rMax = metrics.rBound_mm;
+        const isNorm = (state.coordMode === 'normalized');
+
+        const imgData = ctx2d.createImageData(plotS, plotS);
+        const data = imgData.data;
+        const halfPxSpan = rMax / plotS;
+
+        for (let py = 0; py < plotS; py++) {
+            const yCenter = (1.0 - (2.0 * (py + 0.5)) / plotS) * rMax;
+            const yEff = (Math.abs(yCenter) <= halfPxSpan) ? 0.0 : yCenter;
+
+            for (let px = 0; px < plotS; px++) {
+                const xCenter = ((2.0 * (px + 0.5)) / plotS - 1.0) * rMax;
+                const xEff = (Math.abs(xCenter) <= halfPxSpan) ? 0.0 : xCenter;
+
+                // Blend exact pixel center with sub-pixel origin capture when w(z) < pixel pitch
+                const rCenter = Math.hypot(xCenter, yCenter);
+                const rSub = Math.hypot(xEff, yEff);
+                const rEval = (metrics.wz_mm < 2.0 * halfPxSpan) ? rSub : rCenter;
+
+                const I_val = evalIrradiance(rEval, metrics.z_m, metrics);
+                const pix = irradianceToSensorRGB(I_val, metrics.rgb);
+                const idx = (py * plotS + px) * 4;
+                data[idx]     = pix[0];
+                data[idx + 1] = pix[1];
+                data[idx + 2] = pix[2];
+                data[idx + 3] = 255;
+            }
+        }
+        ctx2d.putImageData(imgData, padL, padT);
+
+        const cx = padL + 0.5 * plotS;
+        const cy = padT + 0.5 * plotS;
+
+        // Clip reticle, contours, and hover crosshair inside sensor square
+        ctx2d.save();
+        ctx2d.beginPath();
+        ctx2d.rect(padL, padT, plotS, plotS);
+        ctx2d.clip();
+
+        // Optical axis crosshairs
+        ctx2d.strokeStyle = 'rgba(226, 232, 240, 0.25)';
+        ctx2d.lineWidth = 1.0;
+        ctx2d.beginPath();
+        ctx2d.moveTo(cx, padT); ctx2d.lineTo(cx, padT + plotS);
+        ctx2d.moveTo(padL, cy); ctx2d.lineTo(padL + plotS, cy);
+        ctx2d.stroke();
+
+        // 1/e^2 spot-radius circle w(z) and FWHM circle (0.5 * D_FWHM)
+        if (state.showEnvelopes) {
+            const wRadPx = (metrics.wz_mm / rMax) * (0.5 * plotS);
+            if (wRadPx >= 1.5 && wRadPx <= 0.72 * plotS) {
+                ctx2d.strokeStyle = 'rgba(255, 255, 255, 0.88)';
+                ctx2d.lineWidth = 1.5;
+                ctx2d.beginPath();
+                ctx2d.arc(cx, cy, wRadPx, 0, 2.0 * Math.PI);
+                ctx2d.stroke();
+            }
+            const hwhmRadPx = (0.5 * metrics.fwhm_mm / rMax) * (0.5 * plotS);
+            if (hwhmRadPx >= 1.5 && hwhmRadPx <= 0.72 * plotS) {
+                ctx2d.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+                ctx2d.lineWidth = 1.2;
+                ctx2d.setLineDash([4, 3]);
+                ctx2d.beginPath();
+                ctx2d.arc(cx, cy, hwhmRadPx, 0, 2.0 * Math.PI);
+                ctx2d.stroke();
+                ctx2d.setLineDash([]);
+            }
+        }
+
+        // Adaptive physical scale bar in bottom-left corner of sensor frame
+        const sb = chooseNiceScaleBar(2.0 * rMax, 'mm');
+        const sbPx = (sb.val / (2.0 * rMax)) * plotS;
+        const sbX0 = padL + 10, sbY = padT + plotS - 11;
+        ctx2d.strokeStyle = '#2ecc71';
+        ctx2d.lineWidth = 2.5;
+        ctx2d.beginPath();
+        ctx2d.moveTo(sbX0, sbY);
+        ctx2d.lineTo(sbX0 + sbPx, sbY);
+        ctx2d.stroke();
+        ctx2d.fillStyle = '#2ecc71';
+        ctx2d.font = 'bold 10.5px Consolas, monospace';
+        ctx2d.textAlign = 'left';
+        ctx2d.textBaseline = 'bottom';
+        ctx2d.fillText(sb.label, sbX0, sbY - 4);
+
+        // Saturated core status badge when axial irradiance exceeds sensor ceiling
+        if (metrics.Iz > SENSOR_SAT_MW_MM2 * 1.005) {
+            ctx2d.fillStyle = 'rgba(15, 23, 42, 0.84)';
+            ctx2d.fillRect(padL + 6, padT + 6, 146, 19);
+            ctx2d.fillStyle = '#fbbf24';
+            ctx2d.font = 'bold 10px Consolas, monospace';
+            ctx2d.textAlign = 'left';
+            ctx2d.textBaseline = 'middle';
+            ctx2d.fillText('CORE SATURATED (>Isat)', padL + 11, padT + 15.5);
+        }
+
+        // Interactive hover cursor & radial metrology HUD
+        if (state.hoverTransX_mm !== null && Math.abs(state.hoverTransX_mm) <= rMax) {
+            const hy_mm = (state.hoverTransY_mm !== null) ? state.hoverTransY_mm : 0.0;
+            const hPx = cx + (state.hoverTransX_mm / rMax) * (0.5 * plotS);
+            const hPy = cy - (hy_mm / rMax) * (0.5 * plotS);
+            const rho_mm = Math.hypot(state.hoverTransX_mm, hy_mm);
+            const I_hov = evalIrradiance(rho_mm, metrics.z_m, metrics);
+            const encPct = 100.0 * (1.0 - Math.exp((-2.0 * rho_mm * rho_mm) / (metrics.wz_mm * metrics.wz_mm)));
+
+            ctx2d.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+            ctx2d.lineWidth = 1.0;
+            ctx2d.setLineDash([3, 3]);
+            ctx2d.beginPath();
+            ctx2d.moveTo(hPx, padT); ctx2d.lineTo(hPx, padT + plotS);
+            ctx2d.moveTo(padL, hPy); ctx2d.lineTo(padL + plotS, hPy);
+            ctx2d.stroke();
+            ctx2d.setLineDash([]);
+
+            ctx2d.fillStyle = 'rgba(15, 23, 42, 0.90)';
+            ctx2d.fillRect(padL + 6, padT + plotS - 46, plotS - 12, 18);
+            ctx2d.fillStyle = '#f8fafc';
+            ctx2d.font = '10px Consolas, monospace';
+            ctx2d.textAlign = 'left';
+            ctx2d.textBaseline = 'middle';
+            ctx2d.fillText(
+                `\u03C1=${fmtRadiusMm(rho_mm)} | I=${I_hov.toFixed(3)} | P(\u03C1)=${encPct.toFixed(1)}%`,
+                padL + 10,
+                padT + plotS - 37
+            );
+        }
+        ctx2d.restore();
+
+        // Outer border & calibrated X/Y axis ticks
+        ctx2d.strokeStyle = '#64748b';
+        ctx2d.lineWidth = 1.2;
+        ctx2d.strokeRect(padL, padT, plotS, plotS);
+
+        ctx2d.fillStyle = '#cbd5e1';
+        ctx2d.strokeStyle = '#64748b';
+        ctx2d.font = '10.5px Consolas, monospace';
+        const ticks = [-1.0, -0.5, 0.0, 0.5, 1.0];
+        const dec = (rMax < 0.05) ? 3 : 2;
+
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'top';
+        ticks.forEach(t => {
+            const px = cx + t * (0.5 * plotS);
+            ctx2d.beginPath();
+            ctx2d.moveTo(px, padT + plotS);
+            ctx2d.lineTo(px, padT + plotS + 4);
+            ctx2d.stroke();
+            const lbl = isNorm ? `${fmtSigned(t * 3.0, 1)}w\u2080` : fmtSigned(t * rMax, dec);
+            ctx2d.fillText(lbl, px, padT + plotS + 6);
+        });
+
+        ctx2d.textAlign = 'right';
+        ctx2d.textBaseline = 'middle';
+        ticks.forEach(t => {
+            const py = cy - t * (0.5 * plotS);
+            ctx2d.beginPath();
+            ctx2d.moveTo(padL - 4, py);
+            ctx2d.lineTo(padL, py);
+            ctx2d.stroke();
+            const lbl = isNorm ? `${fmtSigned(t * 3.0, 1)}w\u2080` : fmtSigned(t * rMax, dec);
+            ctx2d.fillText(lbl, padL - 6, py);
+        });
+
+        ctx2d.fillStyle = '#e2e8f0';
+        ctx2d.font = 'bold 11px "Segoe UI", sans-serif';
+        ctx2d.textAlign = 'center';
+        ctx2d.textBaseline = 'bottom';
+        ctx2d.fillText(isNorm ? 'Transverse x / w\u2080' : 'Transverse x [mm]', cx, h - 3);
+
+        ctx2d.save();
+        ctx2d.translate(12, cy);
+        ctx2d.rotate(-0.5 * Math.PI);
+        ctx2d.textBaseline = 'top';
+        ctx2d.fillText(isNorm ? 'y / w\u2080' : 'y [mm]', 0, 0);
+        ctx2d.restore();
+
+        // Top-right contour key outside or at upper corner
+        const legX = padL + plotS + 8;
+        if (w - legX > 65) {
+            ctx2d.font = '10px "Segoe UI", sans-serif';
+            ctx2d.textAlign = 'left';
+            ctx2d.fillStyle = '#f8fafc';
+            ctx2d.fillText('\u2014 1/e\u00B2 w(z)', legX, padT + 14);
+            ctx2d.fillStyle = '#38bdf8';
+            ctx2d.fillText('-- FWHM', legX, padT + 30);
+        }
+    }
+
+    // ============================================================================
+    // 5. CANVAS 2: 1D TRANSVERSE PROFILE & ENCIRCLED POWER (transverse1d)
+    // ============================================================================
+    /**
+     * Renders Figure 2: Quantitative 1D Radial Irradiance Profile I(x, z) [mW/mm^2]
+     * and Optional Cumulative Encircled Power Curve P(|x|) / P_tot [%] on Right Axis.
+     * Uses a 41-point peak-anchored stencil around x = 0 so narrow focal spots never alias.
+     */
+    function renderTransverse1D(metrics) {
+        const w = els.c1dCanvas.width;
+        const h = els.c1dCanvas.height;
+        ctx1d.clearRect(0, 0, w, h);
+
+        ctx1d.fillStyle = '#ffffff';
+        ctx1d.fillRect(0, 0, w, h);
+
+        const padL = 56, padR = state.showEncircled ? 48 : 22, padT = 20, padB = 44;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const rMax = metrics.rBound_mm;
+        const isNorm = (state.coordMode === 'normalized');
+
+        // Vertical ceiling scales with max(1.0, I0) so both I0 < 1 and I0 > 1 respond
+        // dynamically while varying z/z_R preserves true [1 + (z/z_R)^2]^-1 axial decay
+        const yRefPeak = Math.max(SENSOR_SAT_MW_MM2, state.I0);
+        const yMax = yRefPeak * 1.14;
+
+        // 1. Cartesian Gridlines & Frame
+        ctx1d.strokeStyle = '#edf2f7';
+        ctx1d.lineWidth = 1.0;
+        for (let i = 0; i <= 6; i++) {
+            const px = padL + (i / 6) * plotW;
+            ctx1d.beginPath();
+            ctx1d.moveTo(px, padT); ctx1d.lineTo(px, padT + plotH);
+            ctx1d.stroke();
+        }
+        for (let j = 0; j <= 4; j++) {
+            const py = padT + (j / 4) * plotH;
+            ctx1d.beginPath();
+            ctx1d.moveTo(padL, py); ctx1d.lineTo(padL + plotW, py);
+            ctx1d.stroke();
+        }
+
+        const zeroX = padL + 0.5 * plotW;
+        const zeroY = padT + plotH;
+        ctx1d.strokeStyle = '#cbd5e1';
+        ctx1d.beginPath();
+        ctx1d.moveTo(zeroX, padT); ctx1d.lineTo(zeroX, zeroY);
+        ctx1d.stroke();
+
+        ctx1d.strokeStyle = '#94a3b8';
+        ctx1d.lineWidth = 1.2;
+        ctx1d.strokeRect(padL, padT, plotW, plotH);
+
+        // 2. X, Left-Y (Irradiance), and Right-Y (Encircled Power %) Ticks & Labels
+        ctx1d.fillStyle = '#334155';
+        ctx1d.font = '10.5px Consolas, monospace';
+        ctx1d.textAlign = 'center';
+        ctx1d.textBaseline = 'top';
+        const xTicks = [-1.0, -0.5, 0.0, 0.5, 1.0];
+        const xDec = (rMax < 0.05) ? 3 : 2;
+        xTicks.forEach(t => {
+            const px = zeroX + t * (0.5 * plotW);
+            ctx1d.beginPath();
+            ctx1d.moveTo(px, zeroY); ctx1d.lineTo(px, zeroY + 4);
+            ctx1d.stroke();
+            const lbl = isNorm ? `${fmtSigned(t * 3.0, 1)}w\u2080` : fmtSigned(t * rMax, xDec);
+            ctx1d.fillText(lbl, px, zeroY + 6);
+        });
+
+        ctx1d.textAlign = 'right';
+        ctx1d.textBaseline = 'middle';
+        for (let j = 0; j <= 4; j++) {
+            const val = (j / 4) * yRefPeak;
+            const py = zeroY - (val / yMax) * plotH;
+            ctx1d.beginPath();
+            ctx1d.moveTo(padL - 4, py); ctx1d.lineTo(padL, py);
+            ctx1d.stroke();
+            const lbl = (yRefPeak >= 1000) ? val.toExponential(1) : (yRefPeak >= 20 ? val.toFixed(1) : val.toFixed(2));
+            ctx1d.fillText(lbl, padL - 6, py);
+        }
+
+        if (state.showEncircled) {
+            ctx1d.fillStyle = '#2980b9';
+            ctx1d.textAlign = 'left';
+            for (let j = 0; j <= 4; j++) {
+                const pct = j * 25;
+                const py = zeroY - (pct / 114.0) * plotH;
+                ctx1d.fillText(`${pct}%`, padL + plotW + 5, py);
+            }
+        }
+
+        // Axis Titles
+        ctx1d.fillStyle = '#1e293b';
+        ctx1d.font = 'bold 11.5px "Segoe UI", sans-serif';
+        ctx1d.textAlign = 'center';
+        ctx1d.textBaseline = 'bottom';
+        ctx1d.fillText(isNorm ? 'Radial Position x / w\u2080' : 'Radial Position x [mm]', zeroX, h - 3);
+
+        ctx1d.save();
+        ctx1d.translate(13, padT + 0.5 * plotH);
+        ctx1d.rotate(-0.5 * Math.PI);
+        ctx1d.textBaseline = 'top';
+        ctx1d.fillText('Irradiance I(x, z) [mW/mm\u00B2]', 0, 0);
+        ctx1d.restore();
+
+        if (state.showEncircled) {
+            ctx1d.save();
+            ctx1d.translate(w - 11, padT + 0.5 * plotH);
+            ctx1d.rotate(-0.5 * Math.PI);
+            ctx1d.fillStyle = '#2980b9';
+            ctx1d.font = 'bold 11px "Segoe UI", sans-serif';
+            ctx1d.textBaseline = 'bottom';
+            ctx1d.fillText('Encircled P(|x|)/Ptot', 0, 0);
+            ctx1d.restore();
+        }
+
+        // 3. Composite X-Sampling Grid (Uniform + 41-point Peak Stencil around x = 0)
+        const xSamples = [];
+        const nUni = plotW * 2;
+        for (let i = 0; i <= nUni; i++) {
+            xSamples.push(-rMax + (2.0 * rMax * i) / nUni);
+        }
+        const minW = Math.min(state.w0_mm, metrics.wz_mm);
+        for (let k = -20; k <= 20; k++) {
+            const xs = (k / 20.0) * 3.0 * minW;
+            if (xs >= -rMax && xs <= rMax) xSamples.push(xs);
+        }
+        xSamples.sort((a, b) => a - b);
+
+        // Clip curves and markers inside plot viewport
+        ctx1d.save();
+        ctx1d.beginPath();
+        ctx1d.rect(padL, padT, plotW, plotH);
+        ctx1d.clip();
+
+        // Sensor saturation threshold line Isat = 1.00 mW/mm^2
+        const satPy = zeroY - (SENSOR_SAT_MW_MM2 / yMax) * plotH;
+        if (satPy >= padT) {
+            ctx1d.strokeStyle = 'rgba(217, 119, 6, 0.72)';
+            ctx1d.lineWidth = 1.2;
+            ctx1d.setLineDash([5, 3]);
+            ctx1d.beginPath();
+            ctx1d.moveTo(padL, satPy); ctx1d.lineTo(padL + plotW, satPy);
+            ctx1d.stroke();
+            ctx1d.setLineDash([]);
+            ctx1d.fillStyle = '#b45309';
+            ctx1d.font = 'bold 9.5px Consolas, monospace';
+            ctx1d.textAlign = 'left';
+            ctx1d.textBaseline = 'bottom';
+            ctx1d.fillText('Isat = 1.00', padL + 5, Math.max(padT + 11, satPy - 2));
+        }
+
+        // Waist reference envelope I(x, 0) when observation plane is displaced from z = 0
+        if (Math.abs(state.zRatio) > 0.01) {
+            ctx1d.strokeStyle = 'rgba(100, 116, 139, 0.55)';
+            ctx1d.lineWidth = 1.4;
+            ctx1d.setLineDash([4, 4]);
+            ctx1d.beginPath();
+            for (let i = 0; i < xSamples.length; i++) {
+                const x = xSamples[i];
+                const I0_x = evalIrradiance(Math.abs(x), 0.0, metrics);
+                const px = zeroX + (x / rMax) * (0.5 * plotW);
+                const py = zeroY - (I0_x / yMax) * plotH;
+                if (i === 0) ctx1d.moveTo(px, py); else ctx1d.lineTo(px, py);
+            }
+            ctx1d.stroke();
+            ctx1d.setLineDash([]);
+        }
+
+        // Primary Irradiance Curve I(x, z) + Translucent Spectral Fill
+        const strokeCol = `rgb(${metrics.rgb[0]}, ${metrics.rgb[1]}, ${metrics.rgb[2]})`;
+        const fillCol   = `rgba(${metrics.rgb[0]}, ${metrics.rgb[1]}, ${metrics.rgb[2]}, 0.18)`;
+
+        ctx1d.beginPath();
+        ctx1d.moveTo(padL, zeroY);
+        for (let i = 0; i < xSamples.length; i++) {
+            const x = xSamples[i];
+            const I_x = evalIrradiance(Math.abs(x), metrics.z_m, metrics);
+            const px = zeroX + (x / rMax) * (0.5 * plotW);
+            const py = zeroY - (I_x / yMax) * plotH;
+            ctx1d.lineTo(px, py);
+        }
+        ctx1d.lineTo(padL + plotW, zeroY);
+        ctx1d.closePath();
+        ctx1d.fillStyle = fillCol;
+        ctx1d.fill();
+
+        ctx1d.strokeStyle = strokeCol;
+        ctx1d.lineWidth = 2.2;
+        ctx1d.beginPath();
+        for (let i = 0; i < xSamples.length; i++) {
+            const x = xSamples[i];
+            const I_x = evalIrradiance(Math.abs(x), metrics.z_m, metrics);
+            const px = zeroX + (x / rMax) * (0.5 * plotW);
+            const py = zeroY - (I_x / yMax) * plotH;
+            if (i === 0) ctx1d.moveTo(px, py); else ctx1d.lineTo(px, py);
+        }
+        ctx1d.stroke();
+
+        // Encircled Power Curve P(|x|) / P_tot = 1 - exp(-2 x^2 / w(z)^2)
+        if (state.showEncircled) {
+            ctx1d.strokeStyle = 'rgba(41, 128, 185, 0.85)';
+            ctx1d.lineWidth = 1.6;
+            ctx1d.setLineDash([5, 3]);
+            ctx1d.beginPath();
+            for (let i = 0; i < xSamples.length; i++) {
+                const x = xSamples[i];
+                const frac = 1.0 - Math.exp((-2.0 * x * x) / (metrics.wz_mm * metrics.wz_mm));
+                const px = zeroX + (x / rMax) * (0.5 * plotW);
+                const py = zeroY - (frac * 100.0 / 114.0) * plotH;
+                if (i === 0) ctx1d.moveTo(px, py); else ctx1d.lineTo(px, py);
+            }
+            ctx1d.stroke();
+            ctx1d.setLineDash([]);
+        }
+
+        // 1/e^2 boundaries +-w(z)
+        if (state.showEnvelopes && metrics.wz_mm <= rMax) {
+            const wOffPx = (metrics.wz_mm / rMax) * (0.5 * plotW);
+            const Ie2 = metrics.Iz * Math.exp(-2.0);
+            const pyE2 = zeroY - (Ie2 / yMax) * plotH;
+
+            ctx1d.strokeStyle = '#334155';
+            ctx1d.lineWidth = 1.1;
+            ctx1d.setLineDash([3, 3]);
+            [-1, 1].forEach(sgn => {
+                const wx = zeroX + sgn * wOffPx;
+                ctx1d.beginPath();
+                ctx1d.moveTo(wx, zeroY); ctx1d.lineTo(wx, pyE2);
+                ctx1d.stroke();
+
+                ctx1d.fillStyle = '#1e293b';
+                ctx1d.beginPath();
+                ctx1d.arc(wx, pyE2, 3.2, 0, 2.0 * Math.PI);
+                ctx1d.fill();
+            });
+            ctx1d.setLineDash([]);
+        }
+
+        // Synchronized Hover Crosshair & Readout Banner
+        if (state.hoverTransX_mm !== null && Math.abs(state.hoverTransX_mm) <= rMax) {
+            const hx = state.hoverTransX_mm;
+            const hPx = zeroX + (hx / rMax) * (0.5 * plotW);
+            const I_h = evalIrradiance(Math.abs(hx), metrics.z_m, metrics);
+            const hPy = zeroY - (I_h / yMax) * plotH;
+            const encPct = 100.0 * (1.0 - Math.exp((-2.0 * hx * hx) / (metrics.wz_mm * metrics.wz_mm)));
+
+            ctx1d.strokeStyle = 'rgba(41, 128, 185, 0.72)';
+            ctx1d.lineWidth = 1.1;
+            ctx1d.beginPath();
+            ctx1d.moveTo(hPx, padT); ctx1d.lineTo(hPx, zeroY);
+            ctx1d.stroke();
+
+            ctx1d.fillStyle = strokeCol;
+            ctx1d.beginPath();
+            ctx1d.arc(hPx, hPy, 4.0, 0, 2.0 * Math.PI);
+            ctx1d.fill();
+            ctx1d.strokeStyle = '#1e293b';
+            ctx1d.stroke();
+
+            ctx1d.fillStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx1d.fillRect(padL + 4, padT + 4, plotW - 8, 18);
+            ctx1d.fillStyle = '#0f172a';
+            ctx1d.font = 'bold 10px Consolas, monospace';
+            ctx1d.textAlign = 'left';
+            ctx1d.textBaseline = 'middle';
+            ctx1d.fillText(
+                `x=${fmtSigned(hx, 3, true)} mm | I=${I_h.toFixed(3)} | P(|x|)=${encPct.toFixed(1)}%`,
+                padL + 8,
+                padT + 13
+            );
+        }
+        ctx1d.restore();
+    }
+
+    // ============================================================================
+    // 6. CANVAS 3: 3D ISOMETRIC IRRADIANCE SURFACE (transverse3d)
+    // ============================================================================
+    /**
+     * Renders Figure 3: Interactive 3D Isometric Surface Extrusion I(x, y, z).
+     * Uses exact camera-depth sorting across a 42x42 mesh so back-to-front Painter's
+     * occlusion remains artifact-free at all orbit azimuths (-180 deg to +180 deg).
+     */
+    function renderTransverse3D(metrics) {
+        const w = els.c3dCanvas.width;
+        const h = els.c3dCanvas.height;
+        ctx3d.clearRect(0, 0, w, h);
+
+        ctx3d.fillStyle = '#0f1419';
+        ctx3d.fillRect(0, 0, w, h);
+
+        const rMax = metrics.rBound_mm;
+        const yRefPeak = Math.max(SENSOR_SAT_MW_MM2, state.I0);
+        const azim = state.isoAzimDeg * DEG2RAD;
+        const elev = state.isoElevDeg * DEG2RAD;
+        const cosA = Math.cos(azim), sinA = Math.sin(azim);
+        const sinE = Math.sin(elev), cosE = Math.cos(elev);
+
+        const scaleXY = 112.0 / rMax;
+        const scaleI  = (148.0 * cosE + 36.0) / yRefPeak;
+        const offsetX = w * 0.50;
+        const offsetY = h * 0.74;
+
+        const project3D = (x, y, iVal) => {
+            const uRot = x * cosA - y * sinA;
+            const dCam = x * sinA + y * cosA;
+            return {
+                u: offsetX + uRot * scaleXY,
+                v: offsetY + dCam * sinE * scaleXY - iVal * scaleI,
+                depth: dCam
+            };
+        };
+
+        // 1. Base Coordinate Floor Outline & Axis Labels
+        const corners = [
+            project3D(-rMax, -rMax, 0),
+            project3D( rMax, -rMax, 0),
+            project3D( rMax,  rMax, 0),
+            project3D(-rMax,  rMax, 0)
+        ];
+        ctx3d.strokeStyle = 'rgba(148, 163, 184, 0.35)';
+        ctx3d.lineWidth = 1.1;
+        ctx3d.beginPath();
+        ctx3d.moveTo(corners[0].u, corners[0].v);
+        corners.forEach(c => ctx3d.lineTo(c.u, c.v));
+        ctx3d.closePath();
+        ctx3d.stroke();
+
+        // Vertical peak reference post at (-rMax, -rMax)
+        const postBase = corners[0];
+        const postTop  = project3D(-rMax, -rMax, yRefPeak);
+        ctx3d.strokeStyle = 'rgba(148, 163, 184, 0.45)';
+        ctx3d.beginPath();
+        ctx3d.moveTo(postBase.u, postBase.v);
+        ctx3d.lineTo(postTop.u, postTop.v);
+        ctx3d.stroke();
+
+        ctx3d.fillStyle = '#94a3b8';
+        ctx3d.font = '10.5px Consolas, monospace';
+        ctx3d.textAlign = 'right';
+        ctx3d.fillText(`${yRefPeak >= 100 ? yRefPeak.toExponential(1) : yRefPeak.toFixed(2)} mW/mm\u00B2`, postTop.u - 6, postTop.v + 4);
+
+        const xTip = project3D(rMax * 1.10, 0, 0);
+        const yTip = project3D(0, rMax * 1.10, 0);
+        ctx3d.fillStyle = '#cbd5e1';
+        ctx3d.textAlign = 'center';
+        ctx3d.fillText(state.coordMode === 'normalized' ? '+3w\u2080 (x)' : `+${rMax.toFixed(2)} mm (x)`, xTip.u, xTip.v + 4);
+        ctx3d.fillText(state.coordMode === 'normalized' ? '+3w\u2080 (y)' : `+${rMax.toFixed(2)} mm (y)`, yTip.u, yTip.v + 4);
+
+        // 2. Construct & Depth-Sort Surface Quads (42 x 42 = 1,764 quads)
+        const gridRes = 42;
+        const quads = [];
+        for (let yi = 0; yi < gridRes; yi++) {
+            const y0 = ((2.0 * yi) / gridRes - 1.0) * rMax;
+            const y1 = ((2.0 * (yi + 1)) / gridRes - 1.0) * rMax;
+            const yc = 0.5 * (y0 + y1);
+
+            for (let xi = 0; xi < gridRes; xi++) {
+                const x0 = ((2.0 * xi) / gridRes - 1.0) * rMax;
+                const x1 = ((2.0 * (xi + 1)) / gridRes - 1.0) * rMax;
+                const xc = 0.5 * (x0 + x1);
+
+                quads.push({
+                    x0, x1, y0, y1,
+                    depth: xc * sinA + yc * cosA
+                });
+            }
+        }
+        quads.sort((a, b) => a.depth - b.depth);
+
+        const baseColor = `${metrics.rgb[0]}, ${metrics.rgb[1]}, ${metrics.rgb[2]}`;
+        ctx3d.lineWidth = 0.65;
+        ctx3d.lineJoin = 'round';
+
+        for (let q = 0; q < quads.length; q++) {
+            const { x0, x1, y0, y1 } = quads[q];
+            const i00 = evalIrradiance(Math.hypot(x0, y0), metrics.z_m, metrics);
+            const i10 = evalIrradiance(Math.hypot(x1, y0), metrics.z_m, metrics);
+            const i11 = evalIrradiance(Math.hypot(x1, y1), metrics.z_m, metrics);
+            const i01 = evalIrradiance(Math.hypot(x0, y1), metrics.z_m, metrics);
+
+            const p00 = project3D(x0, y0, i00);
+            const p10 = project3D(x1, y0, i10);
+            const p11 = project3D(x1, y1, i11);
+            const p01 = project3D(x0, y1, i01);
+
+            const avgRatio = Math.min(1.0, (i00 + i10 + i11 + i01) / (4.0 * yRefPeak));
+            const alpha = 0.14 + 0.82 * Math.pow(avgRatio, 0.55);
+
+            ctx3d.beginPath();
+            ctx3d.moveTo(p00.u, p00.v);
+            ctx3d.lineTo(p10.u, p10.v);
+            ctx3d.lineTo(p11.u, p11.v);
+            ctx3d.lineTo(p01.u, p01.v);
+            ctx3d.closePath();
+
+            ctx3d.fillStyle = `rgba(${baseColor}, ${alpha.toFixed(3)})`;
+            ctx3d.fill();
+            ctx3d.strokeStyle = `rgba(255, 255, 255, ${(0.08 + 0.36 * avgRatio).toFixed(3)})`;
+            ctx3d.stroke();
+        }
+
+        // 3. 1/e^2 Contour Collar on the 3D Bell Surface at rho = w(z)
+        if (state.showEnvelopes && metrics.wz_mm <= rMax) {
+            const iCollar = metrics.Iz * Math.exp(-2.0);
+            const nSeg = 72;
+            ctx3d.strokeStyle = 'rgba(255, 255, 255, 0.92)';
+            ctx3d.lineWidth = 1.8;
+            ctx3d.beginPath();
+            for (let k = 0; k <= nSeg; k++) {
+                const ang = (2.0 * Math.PI * k) / nSeg;
+                const px = metrics.wz_mm * Math.cos(ang);
+                const py = metrics.wz_mm * Math.sin(ang);
+                const pt = project3D(px, py, iCollar);
+                if (k === 0) ctx3d.moveTo(pt.u, pt.v); else ctx3d.lineTo(pt.u, pt.v);
+            }
+            ctx3d.stroke();
+        }
+
+        // Top-left axial plane HUD
+        ctx3d.fillStyle = 'rgba(15, 23, 42, 0.85)';
+        ctx3d.fillRect(12, 10, 295, 22);
+        ctx3d.fillStyle = '#f8fafc';
+        ctx3d.font = '11px Consolas, monospace';
+        ctx3d.textAlign = 'left';
+        ctx3d.fillText(`Plane z/zR = ${fmtSigned(state.zRatio, 3, true)} | I(0,z) = ${fmtIrradiance(metrics.Iz)}`, 18, 25);
+    }
+
+    // ============================================================================
+    // 7. CANVASES 4 & 5: LONGITUDINAL PROPAGATION & PHASE FRONTS (sideview, instview)
+    // ============================================================================
+    /**
+     * Renders Figures 4 & 5:
+     * - Figure 4 (#sideview): Time-averaged longitudinal irradiance I(rho, z), hyperbolic
+     *   1/e^2 caustic +-w(z), far-field cone asymptotes +-theta*z, confocal zone +-z_R,
+     *   adaptive vertical & horizontal scale bars, and draggable axial plane z.
+     * - Figure 5 (#instview): Instantaneous squared electric field I_inst ~ [Re(E)]^2
+     *   with carrier wavenumber K_vis ~ 1/lambda, singularity-free normalized spherical
+     *   curvature kappa_hat(z) = 2(z/z_R) / [1 + (z/z_R)^2], optional omega*t animation,
+     *   and an unconfined plane-wave reference strip cos^2(K_vis*z_hat - omega*t).
+     */
+    function renderLongitudinalViews(metrics, instOnly = false) {
+        const w = els.sideCanvas.width;
+        const h = els.sideCanvas.height;
+        const padL = 58, padR = 24, padT = 18, padB = 38;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+
+        const rMax = metrics.rBound_mm;
+        const zMax = metrics.zBound_m;
+        const isNorm = (state.coordMode === 'normalized');
+
+        const gouyStripH = state.showGouyRef ? 18 : 0;
+        const instBeamT  = padT + gouyStripH;
+        const instBeamH  = plotH - gouyStripH;
+
+        // Visual carrier wavenumber scaled inversely with wavelength (~26 fringes across plot at 550 nm)
+        const numCyclesAt550 = 13.0;
+        const K_vis = numCyclesAt550 * Math.PI * (550.0 / state.lambda_nm);
+        const sagScale = 0.14;
+
+        const halfRStep = rMax / plotH;
+        const halfZStep = zMax / plotW;
+
+        // 1. Render Figure 4 Pixel Field (skipped during pure omega*t phase animation ticks)
+        if (!instOnly) {
+            ctxSide.clearRect(0, 0, w, h);
+            ctxSide.fillStyle = '#0f1419';
+            ctxSide.fillRect(0, 0, w, h);
+
+            const imgAvg = ctxSide.createImageData(plotW, plotH);
+            const dAvg = imgAvg.data;
+
+            for (let py = 0; py < plotH; py++) {
+                const rCenter = (1.0 - (2.0 * (py + 0.5)) / plotH) * rMax;
+                const rEval = (metrics.wz_mm < 2.0 * halfRStep && Math.abs(rCenter) <= halfRStep) ? 0.0 : Math.abs(rCenter);
+
+                for (let px = 0; px < plotW; px++) {
+                    const zCenter = ((2.0 * (px + 0.5)) / plotW - 1.0) * zMax;
+                    const zEval = (metrics.zR_m < 2.0 * halfZStep && Math.abs(zCenter) <= halfZStep) ? 0.0 : zCenter;
+
+                    const I_avg = evalIrradiance(rEval, zEval, metrics);
+                    const pix = irradianceToSensorRGB(I_avg, metrics.rgb);
+                    const idx = (py * plotW + px) * 4;
+                    dAvg[idx]     = pix[0];
+                    dAvg[idx + 1] = pix[1];
+                    dAvg[idx + 2] = pix[2];
+                    dAvg[idx + 3] = 255;
+                }
+            }
+            ctxSide.putImageData(imgAvg, padL, padT);
+
+            // Overlay hyperbolic caustics, far-field asymptotes, Rayleigh boundaries & scale bars
+            ctxSide.save();
+            ctxSide.beginPath();
+            ctxSide.rect(padL, padT, plotW, plotH);
+            ctxSide.clip();
+
+            const midY = padT + 0.5 * plotH;
+            const midX = padL + 0.5 * plotW;
+
+            // Confocal Rayleigh zone markers z = -z_R and z = +z_R
+            [-1, 1].forEach(sgn => {
+                const zRPx = midX + (sgn * metrics.zR_m / zMax) * (0.5 * plotW);
+                if (zRPx >= padL && zRPx <= padL + plotW) {
+                    ctxSide.strokeStyle = 'rgba(148, 163, 184, 0.42)';
+                    ctxSide.lineWidth = 1.1;
+                    ctxSide.setLineDash([3, 4]);
+                    ctxSide.beginPath();
+                    ctxSide.moveTo(zRPx, padT); ctxSide.lineTo(zRPx, padT + plotH);
+                    ctxSide.stroke();
+                    ctxSide.setLineDash([]);
+
+                    ctxSide.fillStyle = '#cbd5e1';
+                    ctxSide.font = '10px Consolas, monospace';
+                    ctxSide.textAlign = (sgn < 0) ? 'right' : 'left';
+                    ctxSide.fillText(sgn < 0 ? '\u2212zR' : '+zR', zRPx + sgn * 4, padT + 12);
+                }
+            });
+
+            if (state.showEnvelopes) {
+                // Far-field geometric cone asymptotes +-theta * z (converted to mm)
+                const asymEdge_mm = metrics.theta_rad * zMax * 1000.0;
+                const asymOffPx = (asymEdge_mm / rMax) * (0.5 * plotH);
+                ctxSide.strokeStyle = 'rgba(56, 189, 248, 0.68)';
+                ctxSide.lineWidth = 1.2;
+                ctxSide.setLineDash([5, 4]);
+                ctxSide.beginPath();
+                ctxSide.moveTo(padL, midY - asymOffPx); ctxSide.lineTo(padL + plotW, midY + asymOffPx);
+                ctxSide.moveTo(padL, midY + asymOffPx); ctxSide.lineTo(padL + plotW, midY - asymOffPx);
+                ctxSide.stroke();
+                ctxSide.setLineDash([]);
+
+                // Hyperbolic 1/e^2 beam radius envelope +-w(z)
+                ctxSide.strokeStyle = 'rgba(255, 255, 255, 0.90)';
+                ctxSide.lineWidth = 1.6;
+                [-1, 1].forEach(sgn => {
+                    ctxSide.beginPath();
+                    for (let px = 0; px <= plotW; px += 2) {
+                        const zVal = ((2.0 * px) / plotW - 1.0) * zMax;
+                        const wz = state.w0_mm * Math.sqrt(1.0 + Math.pow(zVal / metrics.zR_m, 2));
+                        const py = midY + sgn * (wz / rMax) * (0.5 * plotH);
+                        if (px === 0) ctxSide.moveTo(padL + px, py); else ctxSide.lineTo(padL + px, py);
+                    }
+                    ctxSide.stroke();
+                });
+            }
+
+            // Coupled Adaptive Physical Scale Bars (Vertical radial & Horizontal axial)
+            const sbR = chooseNiceScaleBar(2.0 * rMax, 'mm');
+            const sbZ = chooseNiceScaleBar(2.0 * zMax, 'm');
+            const barHPx = (sbR.val / (2.0 * rMax)) * plotH;
+            const barWPx = (sbZ.val / (2.0 * zMax)) * plotW;
+            const sbX = padL + 14, sbY = padT + plotH - 12;
+
+            ctxSide.strokeStyle = '#2ecc71';
+            ctxSide.fillStyle = '#2ecc71';
+            ctxSide.lineWidth = 2.5;
+            ctxSide.font = 'bold 10.5px Consolas, monospace';
+            ctxSide.beginPath();
+            ctxSide.moveTo(sbX, sbY); ctxSide.lineTo(sbX, sbY - barHPx);
+            ctxSide.moveTo(sbX, sbY); ctxSide.lineTo(sbX + barWPx, sbY);
+            ctxSide.stroke();
+
+            ctxSide.textAlign = 'left';
+            ctxSide.textBaseline = 'middle';
+            ctxSide.fillText(sbR.label, sbX + 5, sbY - 0.5 * barHPx);
+            ctxSide.textAlign = 'center';
+            ctxSide.textBaseline = 'bottom';
+            ctxSide.fillText(sbZ.label, sbX + 0.5 * barWPx, sbY - 3);
+
+            drawAxialPlaneMarker(ctxSide, padL, padT, plotW, plotH, metrics.z_m, zMax);
+            ctxSide.restore();
+
+            drawLongitudinalAxes(ctxSide, w, h, padL, padT, plotW, plotH, rMax, zMax, isNorm);
+        }
+
+        // 2. Render Figure 5 Instantaneous [Re(E)]^2 Field & Gouy Reference Strip
+        ctxInst.clearRect(0, 0, w, h);
+        ctxInst.fillStyle = '#0f1419';
+        ctxInst.fillRect(0, 0, w, h);
+
+        const imgInst = ctxInst.createImageData(plotW, plotH);
+        const dInst = imgInst.data;
+
+        // Precompute axial carrier, Gouy shift, and normalized curvature across columns
+        const zHatArr   = new Float64Array(plotW);
+        const zEvalArr  = new Float64Array(plotW);
+        const gouyArr   = new Float64Array(plotW);
+        const kappaHat  = new Float64Array(plotW);
+        const pwCos2Arr = new Float64Array(plotW);
+
+        for (let px = 0; px < plotW; px++) {
+            const zHat = (2.0 * (px + 0.5)) / plotW - 1.0;
+            const zVal = zHat * zMax;
+            const u = zVal / metrics.zR_m;
+            zHatArr[px]  = zHat;
+            zEvalArr[px] = zVal;
+            gouyArr[px]  = Math.atan(u);
+            // Normalized curvature 2*(z/z_R) / [1 + (z/z_R)^2] in [-1, +1] peaks at z = +-z_R
+            kappaHat[px] = (2.0 * u) / (1.0 + u * u);
+            const pwPhase = K_vis * zHat - state.phaseTimeRad;
+            const cPw = Math.cos(pwPhase);
+            pwCos2Arr[px] = cPw * cPw;
+        }
+
+        // Optional Top Plane-Wave Gouy Reference Strip: cos^2(K_vis * z_hat - omega * t)
+        if (state.showGouyRef) {
+            for (let py = 0; py < gouyStripH; py++) {
+                for (let px = 0; px < plotW; px++) {
+                    const idx = (py * plotW + px) * 4;
+                    if (py === gouyStripH - 1) {
+                        dInst[idx] = 100; dInst[idx + 1] = 116; dInst[idx + 2] = 139; dInst[idx + 3] = 255;
+                    } else {
+                        const b = 0.12 + 0.72 * pwCos2Arr[px];
+                        dInst[idx]     = Math.round(148 * b);
+                        dInst[idx + 1] = Math.round(180 * b);
+                        dInst[idx + 2] = Math.round(215 * b);
+                        dInst[idx + 3] = 255;
+                    }
+                }
+            }
+        }
+
+        // Instantaneous Gaussian Beam Region: I_inst = I_avg(r, z) * cos^2(Phi)
+        const halfInstRStep = rMax / instBeamH;
+        for (let row = 0; row < instBeamH; row++) {
+            const rHat = 1.0 - (2.0 * (row + 0.5)) / instBeamH;
+            const rCenter = rHat * rMax;
+            const rEval = (metrics.wz_mm < 2.0 * halfInstRStep && Math.abs(rCenter) <= halfInstRStep) ? 0.0 : Math.abs(rCenter);
+            const rHat2 = rHat * rHat;
+            const py = gouyStripH + row;
+
+            for (let px = 0; px < plotW; px++) {
+                const I_avg = evalIrradiance(rEval, zEvalArr[px], metrics);
+                const phi = K_vis * (zHatArr[px] + sagScale * kappaHat[px] * rHat2) - gouyArr[px] - state.phaseTimeRad;
+                const c = Math.cos(phi);
+                const I_inst = I_avg * c * c;
+                const pix = irradianceToSensorRGB(I_inst * 1.15, metrics.rgb);
+                const idx = (py * plotW + px) * 4;
+                dInst[idx]     = pix[0];
+                dInst[idx + 1] = pix[1];
+                dInst[idx + 2] = pix[2];
+                dInst[idx + 3] = 255;
+            }
+        }
+        ctxInst.putImageData(imgInst, padL, padT);
+
+        ctxInst.save();
+        ctxInst.beginPath();
+        ctxInst.rect(padL, padT, plotW, plotH);
+        ctxInst.clip();
+
+        if (state.showGouyRef) {
+            ctxInst.fillStyle = 'rgba(15, 23, 42, 0.80)';
+            ctxInst.fillRect(padL + 6, padT + 2, 232, 14);
+            ctxInst.fillStyle = '#e2e8f0';
+            ctxInst.font = 'bold 9.5px Consolas, monospace';
+            ctxInst.textAlign = 'left';
+            ctxInst.textBaseline = 'middle';
+            ctxInst.fillText('Plane-Wave Ref: cos\u00B2(kz \u2212 \u03C9t) [\u03B6 = 0]', padL + 10, padT + 9);
+        }
+
+        drawAxialPlaneMarker(ctxInst, padL, padT, plotW, plotH, metrics.z_m, zMax);
+        ctxInst.restore();
+
+        drawLongitudinalAxes(ctxInst, w, h, padL, instBeamT, plotW, instBeamH, rMax, zMax, isNorm, padT, plotH);
+    }
+
+    /**
+     * Draws the red axial observation-plane marker z on Figures 4 and 5, or a clamped
+     * edge indicator badge if |z| lies outside the Fixed Physical Lab window.
+     */
+    function drawAxialPlaneMarker(ctx, padL, padT, plotW, plotH, z_m, zMax) {
+        const midX = padL + 0.5 * plotW;
+        if (Math.abs(z_m) <= zMax) {
+            const zPx = midX + (z_m / zMax) * (0.5 * plotW);
+            ctx.strokeStyle = '#ef4444';
+            ctx.lineWidth = 2.0;
+            ctx.beginPath();
+            ctx.moveTo(zPx, padT); ctx.lineTo(zPx, padT + plotH);
+            ctx.stroke();
+        } else {
+            const edgeX = (z_m > 0) ? (padL + plotW - 3) : (padL + 3);
+            ctx.strokeStyle = '#f59e0b';
+            ctx.lineWidth = 2.5;
+            ctx.setLineDash([4, 3]);
+            ctx.beginPath();
+            ctx.moveTo(edgeX, padT); ctx.lineTo(edgeX, padT + plotH);
+            ctx.stroke();
+            ctx.setLineDash([]);
+
+            ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+            const bx = (z_m > 0) ? (padL + plotW - 196) : (padL + 8);
+            ctx.fillRect(bx, padT + plotH - 24, 188, 18);
+            ctx.fillStyle = '#fbbf24';
+            ctx.font = 'bold 10px Consolas, monospace';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(`z=${fmtLengthMeters(z_m, true)} (Off-Window)`, bx + 5, padT + plotH - 15);
+        }
+    }
+
+    /**
+     * Draws outer border and calibrated radial (vertical) and axial (horizontal) ticks
+     * for Figures 4 and 5.
+     */
+    function drawLongitudinalAxes(ctx, w, h, padL, beamT, plotW, beamH, rMax, zMax, isNorm, frameT = beamT, frameH = beamH) {
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 1.2;
+        ctx.strokeRect(padL, frameT, plotW, frameH);
+
+        ctx.fillStyle = '#334155';
+        ctx.strokeStyle = '#64748b';
+        ctx.font = '10.5px Consolas, monospace';
+
+        // Horizontal z-axis ticks
+        const zTicks = [-1.0, -2/3, -1/3, 0.0, 1/3, 2/3, 1.0];
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'top';
+        zTicks.forEach(t => {
+            const px = padL + (0.5 + 0.5 * t) * plotW;
+            ctx.beginPath();
+            ctx.moveTo(px, frameT + frameH); ctx.lineTo(px, frameT + frameH + 4);
+            ctx.stroke();
+            const lbl = isNorm
+                ? `${fmtSigned(t * 3.0, 0)}zR`
+                : (zMax < 0.10 ? `${fmtSigned(t * zMax * 1000.0, 1)}` : fmtSigned(t * zMax, 2));
+            ctx.fillText(lbl, px, frameT + frameH + 5);
+        });
+
+        // Vertical r-axis ticks
+        const rTicks = [-1.0, -0.5, 0.0, 0.5, 1.0];
+        const rDec = (rMax < 0.05) ? 3 : 2;
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        rTicks.forEach(t => {
+            const py = beamT + (0.5 - 0.5 * t) * beamH;
+            ctx.beginPath();
+            ctx.moveTo(padL - 4, py); ctx.lineTo(padL, py);
+            ctx.stroke();
+            const lbl = isNorm ? `${fmtSigned(t * 3.0, 1)}w\u2080` : fmtSigned(t * rMax, rDec);
+            ctx.fillText(lbl, padL - 6, py);
+        });
+
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 11.5px "Segoe UI", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        const zUnit = isNorm ? 'Axial Coordinate z / zR' : (zMax < 0.10 ? 'Axial Position z [mm]' : 'Axial Position z [m]');
+        ctx.fillText(zUnit, padL + 0.5 * plotW, h - 3);
+
+        ctx.save();
+        ctx.translate(13, beamT + 0.5 * beamH);
+        ctx.rotate(-0.5 * Math.PI);
+        ctx.textBaseline = 'top';
+        ctx.fillText(isNorm ? '\u03C1 / w\u2080' : '\u03C1 [mm]', 0, 0);
+        ctx.restore();
+    }
+
+    // ============================================================================
+    // 8. METROLOGY PANEL UPDATER, STATE SYNC & ANIMATION LOOP
+    // ============================================================================
+    function updateMetrologyDOM(metrics) {
+        els.valZrB.textContent = `${fmtLengthMeters(metrics.zR_m)} | ${fmtLengthMeters(metrics.b_m)}`;
+        const divStr = (metrics.theta_mrad >= 100.0)
+            ? `${(metrics.theta_rad * RAD2DEG).toFixed(2)}\u00B0, ${(2.0 * metrics.theta_rad * RAD2DEG).toFixed(2)}\u00B0`
+            : `${metrics.theta_mrad.toFixed(3)}, ${(2.0 * metrics.theta_mrad).toFixed(3)} mrad`;
+        els.valDiv.textContent = divStr;
+
+        const pStr = (metrics.Ptot_mW >= 1000.0 || metrics.Ptot_mW < 0.005)
+            ? `${metrics.Ptot_mW.toExponential(2)} mW`
+            : `${metrics.Ptot_mW.toFixed(3)} mW`;
+        els.valPtot.textContent = `${pStr} | ${metrics.bpp_mm_mrad.toFixed(3)} mm\u00B7mrad`;
+
+        els.valZPhys.textContent = fmtLengthMeters(metrics.z_m, Math.abs(metrics.z_m) > 1.0e-12);
+        els.valWz.textContent = `${fmtRadiusMm(metrics.wz_mm)} | ${fmtRadiusMm(metrics.fwhm_mm)}`;
+
+        if (!Number.isFinite(metrics.Rz_m) || Math.abs(state.zRatio) < 1.0e-4) {
+            els.valRz.textContent = '\u221E (Planar)';
+        } else {
+            const tag = (metrics.Rz_m < 0) ? 'Conv.' : 'Div.';
+            els.valRz.textContent = `${fmtLengthMeters(metrics.Rz_m, true)} (${tag})`;
+        }
+
+        els.valGouy.textContent = `${fmtSigned(metrics.gouy_deg, 2, true)}\u00B0 (${fmtSigned(metrics.gouy_rad, 3, true)} rad)`;
+        els.valIz.textContent = fmtIrradiance(metrics.Iz);
+        els.paraxialWarning.style.display = metrics.nonParaxial ? 'block' : 'none';
+    }
+
+    /**
+     * Master State Synchronizer & Multi-Canvas Dispatcher:
+     * Enforces Hold-I0 vs. Hold-Ptot radiometric coupling when w0 changes, maintains
+     * the one-way preset latch, updates Live Optical Metrology, and redraws all 5 views.
+     */
+    function updateAll(triggerTag = null) {
+        state.powerLock = els.powerLock.value;
+        state.coordMode = els.coordMode.value;
+        state.showEnvelopes = els.chkEnvelopes.checked;
+        state.showEncircled = els.chkEncircled.checked;
+        state.animatePhase = els.chkAnimatePhase.checked;
+        state.showGouyRef = els.chkGouyRef.checked;
+
+        state.lambda_nm = readControlValue(els.lambdaNum, 380.0, 780.0, 632.8);
+        state.w0_mm     = readControlValue(els.w0Num, 0.0005, 5.00, 0.50);
+        state.zRatio    = readControlValue(els.zNum, -3.000, 3.000, 0.000);
+
+        if (triggerTag === 'w0' && state.powerLock === 'hold-ptot') {
+            state.I0 = (2.0 * state.Ptot_mW) / (Math.PI * state.w0_mm * state.w0_mm);
+            els.i0Num.value = (state.I0 >= 100.0) ? state.I0.toFixed(1) : state.I0.toFixed(2);
+            els.i0Range.value = Math.max(0.10, Math.min(50.00, state.I0));
+        } else {
+            state.I0 = readControlValue(els.i0Num, 0.01, 1.0e7, 1.00);
+            state.Ptot_mW = 0.5 * Math.PI * state.w0_mm * state.w0_mm * state.I0;
+        }
+
+        if (['lambda', 'w0', 'i0'].includes(triggerTag)) {
+            state.hwPreset = 'custom';
+        }
+        els.btnPresetHene.classList.toggle('active', state.hwPreset === 'hene');
+        els.btnPresetDpss.classList.toggle('active', state.hwPreset === 'dpss');
+        els.btnPresetViolet.classList.toggle('active', state.hwPreset === 'violet');
+        els.btnReanchor.disabled = (state.coordMode === 'normalized');
+
+        const isDefaultIso = (Math.abs(state.isoAzimDeg - 45.0) < 0.2 && Math.abs(state.isoElevDeg - 30.0) < 0.2);
+        els.isoStatusBadge.textContent = `Azimuth ${fmtSigned(state.isoAzimDeg, 0, true)}\u00B0 | Tilt ${fmtSigned(state.isoElevDeg, 0, true)}\u00B0 (Drag to Orbit)`;
+        els.btnResetIso.disabled = isDefaultIso;
+
+        const metrics = computeBeamMetrics();
+        updateMetrologyDOM(metrics);
+
+        renderTransverse2D(metrics);
+        renderTransverse1D(metrics);
+        renderTransverse3D(metrics);
+        renderLongitudinalViews(metrics, false);
+    }
+
+    /**
+     * RequestAnimationFrame Loop:
+     * Advances temporal carrier phase omega*t on Figure 5 and sweeps z/z_R when Auto-Scan z is active.
+     */
+    function animationTick() {
+        let fullRedraw = false;
+        let instRedraw = false;
+
+        if (state.animatePhase) {
+            state.phaseTimeRad = (state.phaseTimeRad + 0.055) % (2000.0 * Math.PI);
+            instRedraw = true;
+        }
+
+        if (state.scanningZ) {
+            let nextZ = state.zRatio + state.scanDir * 0.012;
+            if (nextZ >= 3.000) {
+                nextZ = 3.000; state.scanDir = -1;
+            } else if (nextZ <= -3.000) {
+                nextZ = -3.000; state.scanDir = 1;
+            }
+            state.zRatio = nextZ;
+            els.zRange.value = nextZ;
+            els.zNum.value = nextZ.toFixed(3);
+            fullRedraw = true;
+        }
+
+        if (fullRedraw) {
+            updateAll('z');
+        } else if (instRedraw) {
+            renderLongitudinalViews(computeBeamMetrics(), true);
+        }
+        requestAnimationFrame(animationTick);
+    }
+
+    // ============================================================================
+    // 9. PRESETS, INTERACTIVE CANVAS LISTENERS & INITIALIZATION
+    // ============================================================================
+    function applyLaserPreset(presetKey) {
+        state.hwPreset = presetKey;
+        if (presetKey === 'hene') {
+            els.lambdaNum.value = '632.8'; els.lambdaRange.value = 632.8;
+            els.w0Num.value = '0.50';      els.w0Range.value = 0.50;
+            els.i0Num.value = '1.00';      els.i0Range.value = 1.00;
+        } else if (presetKey === 'dpss') {
+            els.lambdaNum.value = '532.0'; els.lambdaRange.value = 532.0;
+            els.w0Num.value = '0.12';      els.w0Range.value = 0.12;
+            els.i0Num.value = '5.00';      els.i0Range.value = 5.00;
+        } else if (presetKey === 'violet') {
+            els.lambdaNum.value = '405.0'; els.lambdaRange.value = 405.0;
+            els.w0Num.value = '1.20';      els.w0Range.value = 1.20;
+            els.i0Num.value = '1.00';      els.i0Range.value = 1.00;
+        }
+        state.Ptot_mW = 0.5 * Math.PI * Math.pow(parseFloat(els.w0Num.value), 2) * parseFloat(els.i0Num.value);
+        updateAll('preset');
+    }
+
+    els.btnPresetHene.addEventListener('click', () => applyLaserPreset('hene'));
+    els.btnPresetDpss.addEventListener('click', () => applyLaserPreset('dpss'));
+    els.btnPresetViolet.addEventListener('click', () => applyLaserPreset('violet'));
+
+    // Bidirectional Range <-> Number Control Binding
+    const sliderPairs = [
+        { range: els.lambdaRange, num: els.lambdaNum, dec: 1, min: 380.0,  max: 780.0,  tag: 'lambda' },
+        { range: els.w0Range,     num: els.w0Num,     dec: 2, min: 0.0005, max: 5.00,   tag: 'w0' },
+        { range: els.i0Range,     num: els.i0Num,     dec: 2, min: 0.01,   max: 1.0e7,  tag: 'i0' },
+        { range: els.zRange,      num: els.zNum,      dec: 3, min: -3.000, max: 3.000,  tag: 'z' }
+    ];
+
+    sliderPairs.forEach(({ range, num, dec, min, max, tag }) => {
+        const stopScanIfZ = () => {
+            if (tag === 'z' && state.scanningZ) {
+                state.scanningZ = false;
+                els.btnScanZ.classList.remove('active');
+                els.btnScanZ.textContent = 'Auto-Scan z';
+            }
+        };
+        range.addEventListener('input', () => {
+            stopScanIfZ();
+            num.value = Number(range.value).toFixed(dec);
+            updateAll(tag);
+        });
+        num.addEventListener('change', () => {
+            stopScanIfZ();
+            const clamped = readControlValue(num, min, max, Number(range.value));
+            num.value = (tag === 'w0' && clamped < 0.05) ? String(clamped) : clamped.toFixed(dec);
+            range.value = Math.max(Number(range.min), Math.min(Number(range.max), clamped));
+            updateAll(tag);
+        });
+        num.addEventListener('input', () => {
+            stopScanIfZ();
+            const parsed = parseFloat(num.value);
+            if (Number.isFinite(parsed) && parsed >= min && parsed <= max) {
+                range.value = Math.max(Number(range.min), Math.min(Number(range.max), parsed));
+                updateAll(tag);
+            }
+        });
+    });
+
+    [els.powerLock, els.coordMode, els.chkEnvelopes, els.chkEncircled, els.chkAnimatePhase, els.chkGouyRef].forEach(el => {
+        el.addEventListener('change', () => updateAll(null));
+    });
+
+    // Observation plane quick buttons & lab window re-anchoring
+    els.btnWaist.addEventListener('click', () => {
+        state.scanningZ = false;
+        els.btnScanZ.classList.remove('active');
+        els.btnScanZ.textContent = 'Auto-Scan z';
+        els.zNum.value = '0.000'; els.zRange.value = 0.000;
+        updateAll('z');
+    });
+
+    els.btnRayleigh.addEventListener('click', () => {
+        state.scanningZ = false;
+        els.btnScanZ.classList.remove('active');
+        els.btnScanZ.textContent = 'Auto-Scan z';
+        els.zNum.value = '1.000'; els.zRange.value = 1.000;
+        updateAll('z');
+    });
+
+    els.btnScanZ.addEventListener('click', () => {
+        state.scanningZ = !state.scanningZ;
+        els.btnScanZ.classList.toggle('active', state.scanningZ);
+        els.btnScanZ.textContent = state.scanningZ ? 'Stop Scan' : 'Auto-Scan z';
+    });
+
+    els.btnReanchor.addEventListener('click', () => {
+        const m = computeBeamMetrics();
+        state.refRBound_mm = 3.0 * state.w0_mm;
+        state.refZBound_m  = 3.0 * m.zR_m;
+        updateAll(null);
+    });
+
+    // Interactive Hover Inspection on Figures 1 & 2
+    els.c2dCanvas.addEventListener('mousemove', (evt) => {
+        const rect = els.c2dCanvas.getBoundingClientRect();
+        const px = (evt.clientX - rect.left) * (els.c2dCanvas.width / rect.width);
+        const py = (evt.clientY - rect.top)  * (els.c2dCanvas.height / rect.height);
+        const padL = 52, padT = 16, plotS = 286;
+        const m = computeBeamMetrics();
+        if (px >= padL && px <= padL + plotS && py >= padT && py <= padT + plotS) {
+            state.hoverTransX_mm = ((2.0 * (px - padL)) / plotS - 1.0) * m.rBound_mm;
+            state.hoverTransY_mm = (1.0 - (2.0 * (py - padT)) / plotS) * m.rBound_mm;
+        } else {
+            state.hoverTransX_mm = null; state.hoverTransY_mm = null;
+        }
+        renderTransverse2D(m);
+        renderTransverse1D(m);
+    });
+
+    els.c1dCanvas.addEventListener('mousemove', (evt) => {
+        const rect = els.c1dCanvas.getBoundingClientRect();
+        const px = (evt.clientX - rect.left) * (els.c1dCanvas.width / rect.width);
+        const padL = 56, padR = state.showEncircled ? 48 : 22;
+        const plotW = els.c1dCanvas.width - padL - padR;
+        const m = computeBeamMetrics();
+        if (px >= padL && px <= padL + plotW) {
+            state.hoverTransX_mm = ((2.0 * (px - padL)) / plotW - 1.0) * m.rBound_mm;
+            state.hoverTransY_mm = 0.0;
+        } else {
+            state.hoverTransX_mm = null; state.hoverTransY_mm = null;
+        }
+        renderTransverse2D(m);
+        renderTransverse1D(m);
+    });
+
+    [els.c2dCanvas, els.c1dCanvas].forEach(c => {
+        c.addEventListener('mouseleave', () => {
+            state.hoverTransX_mm = null; state.hoverTransY_mm = null;
+            const m = computeBeamMetrics();
+            renderTransverse2D(m);
+            renderTransverse1D(m);
+        });
+    });
+
+    // Interactive 3D Orbit Drag & Reset on Figure 3
+    els.c3dCanvas.addEventListener('mousedown', (evt) => {
+        if (evt.button !== 0) return;
+        state.isoDragging = true;
+        state.isoLastX = evt.clientX;
+        state.isoLastY = evt.clientY;
+    });
+
+    window.addEventListener('mousemove', (evt) => {
+        if (!state.isoDragging) return;
+        const dx = evt.clientX - state.isoLastX;
+        const dy = evt.clientY - state.isoLastY;
+        state.isoLastX = evt.clientX;
+        state.isoLastY = evt.clientY;
+
+        state.isoAzimDeg = ((state.isoAzimDeg + dx * 0.45 + 180.0) % 360.0 + 360.0) % 360.0 - 180.0;
+        state.isoElevDeg = Math.max(8.0, Math.min(72.0, state.isoElevDeg + dy * 0.35));
+
+        const isDefaultIso = (Math.abs(state.isoAzimDeg - 45.0) < 0.2 && Math.abs(state.isoElevDeg - 30.0) < 0.2);
+        els.isoStatusBadge.textContent = `Azimuth ${fmtSigned(state.isoAzimDeg, 0, true)}\u00B0 | Tilt ${fmtSigned(state.isoElevDeg, 0, true)}\u00B0 (Drag to Orbit)`;
+        els.btnResetIso.disabled = isDefaultIso;
+        renderTransverse3D(computeBeamMetrics());
+    });
+
+    window.addEventListener('mouseup', () => {
+        state.isoDragging = false;
+        state.sideDragging = false;
+    });
+
+    const resetIsoView = () => {
+        state.isoAzimDeg = 45.0;
+        state.isoElevDeg = 30.0;
+        updateAll(null);
+    };
+    els.btnResetIso.addEventListener('click', resetIsoView);
+    els.c3dCanvas.addEventListener('dblclick', resetIsoView);
+
+    // Direct Horizontal Click/Drag Observation-Plane Scrubbing on Figures 4 & 5
+    const scrubZFromLongitudinalCanvas = (evt, canvasEl) => {
+        const rect = canvasEl.getBoundingClientRect();
+        const px = (evt.clientX - rect.left) * (canvasEl.width / rect.width);
+        const padL = 58, padR = 24;
+        const plotW = canvasEl.width - padL - padR;
+        const clampedPx = Math.max(padL, Math.min(padL + plotW, px));
+        const m = computeBeamMetrics();
+        const zTarget_m = ((2.0 * (clampedPx - padL)) / plotW - 1.0) * m.zBound_m;
+        const newRatio = Math.max(-3.000, Math.min(3.000, zTarget_m / m.zR_m));
+
+        if (state.scanningZ) {
+            state.scanningZ = false;
+            els.btnScanZ.classList.remove('active');
+            els.btnScanZ.textContent = 'Auto-Scan z';
+        }
+        els.zNum.value = newRatio.toFixed(3);
+        els.zRange.value = newRatio;
+        updateAll('z');
+    };
+
+    [els.sideCanvas, els.instCanvas].forEach(c => {
+        c.addEventListener('mousedown', (evt) => {
+            if (evt.button !== 0) return;
+            state.sideDragging = true;
+            scrubZFromLongitudinalCanvas(evt, c);
+        });
+        c.addEventListener('mousemove', (evt) => {
+            if (state.sideDragging) {
+                scrubZFromLongitudinalCanvas(evt, c);
+            }
+        });
+    });
+
+    // Initial Boot & Animation Loop Start
+    updateAll('preset');
+    requestAnimationFrame(animationTick);
+</script>
+</body>
+</html>
