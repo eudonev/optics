@@ -17,6 +17,7 @@
       --text-muted: #475569;
       --text-subtle: #64748b;
       --accent: #2563eb;
+      --thumb-bg: #0f172a;
       --shadow-sm: 0 1px 2px rgba(15, 23, 42, 0.04);
       --shadow-hover: 0 8px 20px -4px rgba(15, 23, 42, 0.08), 0 2px 6px -1px rgba(15, 23, 42, 0.04);
 
@@ -36,6 +37,7 @@
         --text-muted: #94a3b8;
         --text-subtle: #64748b;
         --accent: #60a5fa;
+        --thumb-bg: #080e1c;
         --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.25);
         --shadow-hover: 0 10px 24px -4px rgba(0, 0, 0, 0.45);
 
@@ -139,6 +141,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       box-shadow: var(--shadow-sm);
+      overflow: hidden;
       text-decoration: none;
       color: inherit;
       transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease, background-color 0.16s ease;
@@ -156,6 +159,27 @@
     .card:focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
+    }
+
+    .card-thumb {
+      margin: -1.35rem -1.4rem 1.1rem;
+      background-color: var(--thumb-bg);
+      border-bottom: 1px solid var(--border);
+      line-height: 0;
+      overflow: hidden;
+      transition: border-color 0.16s ease;
+    }
+
+    .card:hover .card-thumb,
+    .card:focus-visible .card-thumb {
+      border-bottom-color: var(--border-hover);
+    }
+
+    .card-thumb svg {
+      display: block;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 320 / 116;
     }
 
     .badge {
@@ -221,6 +245,7 @@
 
     @media (prefers-reduced-motion: reduce) {
       .card,
+      .card-thumb,
       .arrow {
         transition: none;
       }
@@ -244,42 +269,436 @@
     </header>
 
     <div class="widget-grid">
+      <!-- 1. CZERNY-TURNER MONOCHROMATOR & SPECTROGRAPH -->
       <a class="card" target="_blank" rel="noopener" href="Czerny-Turner_Monochromator-Spectrograph.html" data-topic="spectroscopy">
+        <div class="card-thumb" aria-hidden="true">
+          <svg viewBox="0 0 320 116" focusable="false">
+            <defs>
+              <pattern id="ct-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="320" height="116" fill="url(#ct-grid)"/>
+            <!-- Diverging input cone (S1 -> M1) and collimated beam (M1 -> Grating G) -->
+            <polygon points="38,92 72,28 92,24" fill="rgba(226,232,240,0.12)"/>
+            <polygon points="72,28 92,24 168,82 148,86" fill="rgba(226,232,240,0.12)"/>
+            <line x1="38" y1="92" x2="72" y2="28" stroke="#cbd5e1" stroke-width="1.2" opacity="0.8"/>
+            <line x1="38" y1="92" x2="92" y2="24" stroke="#cbd5e1" stroke-width="1.2" opacity="0.8"/>
+            <line x1="72" y1="28" x2="148" y2="86" stroke="#e2e8f0" stroke-width="1.25" opacity="0.85"/>
+            <line x1="92" y1="24" x2="168" y2="82" stroke="#e2e8f0" stroke-width="1.25" opacity="0.85"/>
+            <!-- Angularly dispersed bundles (G -> M2) and focused spectral channels (M2 -> CCD) -->
+            <g stroke="#3b82f6" stroke-width="1.2" opacity="0.9">
+              <line x1="148" y1="86" x2="218" y2="24"/>
+              <line x1="168" y1="82" x2="236" y2="26"/>
+              <line x1="218" y1="24" x2="268" y2="92"/>
+              <line x1="236" y1="26" x2="268" y2="92"/>
+            </g>
+            <g stroke="#10b981" stroke-width="1.2" opacity="0.9">
+              <line x1="148" y1="86" x2="225" y2="25"/>
+              <line x1="168" y1="82" x2="243" y2="28"/>
+              <line x1="225" y1="25" x2="280" y2="92"/>
+              <line x1="243" y1="28" x2="280" y2="92"/>
+            </g>
+            <g stroke="#ef4444" stroke-width="1.2" opacity="0.9">
+              <line x1="148" y1="86" x2="232" y2="26"/>
+              <line x1="168" y1="82" x2="250" y2="30"/>
+              <line x1="232" y1="26" x2="292" y2="92"/>
+              <line x1="250" y1="30" x2="292" y2="92"/>
+            </g>
+            <!-- Concave spherical mirrors M1 and M2 -->
+            <path d="M 63,31 Q 81,22 100,23 L 99,18 Q 80,17 61,26 Z" fill="#475569"/>
+            <path d="M 63,31 Q 81,22 100,23" fill="none" stroke="#bae6fd" stroke-width="2"/>
+            <path d="M 212,23 Q 235,23 257,32 L 259,27 Q 236,18 213,18 Z" fill="#475569"/>
+            <path d="M 212,23 Q 235,23 257,32" fill="none" stroke="#bae6fd" stroke-width="2"/>
+            <!-- Planar reflection grating G with ruled groove ticks -->
+            <polygon points="141,87.5 175,80.5 176.5,87 142.5,94" fill="#334155" stroke="#94a3b8" stroke-width="1"/>
+            <line x1="141" y1="87.5" x2="175" y2="80.5" stroke="#c4b5fd" stroke-width="2"/>
+            <g stroke="#e2e8f0" stroke-width="1">
+              <line x1="146" y1="86.5" x2="147" y2="90.5"/>
+              <line x1="151" y1="85.5" x2="152" y2="89.5"/>
+              <line x1="156" y1="84.5" x2="157" y2="88.5"/>
+              <line x1="161" y1="83.4" x2="162" y2="87.4"/>
+              <line x1="166" y1="82.4" x2="167" y2="86.4"/>
+              <line x1="171" y1="81.3" x2="172" y2="85.3"/>
+            </g>
+            <!-- Entrance slit S1 and exit focal detector plane -->
+            <line x1="30" y1="88" x2="36" y2="91" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="40" y1="93" x2="46" y2="96" stroke="#94a3b8" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="261" y1="92" x2="299" y2="92" stroke="#94a3b8" stroke-width="2.4" stroke-linecap="round"/>
+            <circle cx="268" cy="92" r="2.3" fill="#60a5fa"/>
+            <circle cx="280" cy="92" r="2.3" fill="#34d399"/>
+            <circle cx="292" cy="92" r="2.3" fill="#f87171"/>
+            <!-- Component labels -->
+            <g fill="#94a3b8" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9.5">
+              <text x="23" y="106"><tspan font-style="italic">S</tspan><tspan dy="2" font-size="7.2">1</tspan></text>
+              <text x="45" y="21"><tspan font-style="italic">M</tspan><tspan dy="2" font-size="7.2">1</tspan></text>
+              <text x="155" y="106" font-style="italic">G</text>
+              <text x="262" y="22"><tspan font-style="italic">M</tspan><tspan dy="2" font-size="7.2">2</tspan></text>
+              <text x="271" y="106" font-size="8.5">CCD</text>
+            </g>
+          </svg>
+        </div>
         <span class="badge">Spectroscopy</span>
         <h2>Czerny&ndash;Turner Monochromator &amp; Spectrograph</h2>
         <p>Ray-tracing geometry, grating dispersion, mirror collimation, and spectral resolution in Czerny&ndash;Turner optical configurations.</p>
         <span class="card-link">Open widget <span class="arrow" aria-hidden="true">&nearr;</span></span>
       </a>
 
+      <!-- 2. FRAUNHOFER DIFFRACTION: SLITS & CIRCULAR APERTURES -->
       <a class="card" target="_blank" rel="noopener" href="Fraunhofer-diffraction_Slits_Circular-apertures.html" data-topic="diffraction">
+        <div class="card-thumb" aria-hidden="true">
+          <svg viewBox="0 0 320 116" focusable="false">
+            <defs>
+              <pattern id="fd-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+              </pattern>
+              <radialGradient id="fd-airy" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#e0f2fe"/>
+                <stop offset="28%" stop-color="#38bdf8"/>
+                <stop offset="56%" stop-color="#0284c7" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="fd-fill" x1="0" y1="24" x2="0" y2="94" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.34"/>
+                <stop offset="100%" stop-color="#38bdf8" stop-opacity="0.03"/>
+              </linearGradient>
+            </defs>
+            <rect width="320" height="116" fill="url(#fd-grid)"/>
+            <!-- Left vignette: 2D circular Airy pattern + 2D double-slit fringe strip -->
+            <circle cx="44" cy="42" r="25" fill="#020617" stroke="#334155" stroke-width="1"/>
+            <circle cx="44" cy="42" r="10.5" fill="url(#fd-airy)"/>
+            <circle cx="44" cy="42" r="14.5" fill="none" stroke="#38bdf8" stroke-width="1.4" opacity="0.52"/>
+            <circle cx="44" cy="42" r="20" fill="none" stroke="#38bdf8" stroke-width="1.1" opacity="0.26"/>
+            <rect x="19" y="77" width="50" height="17" rx="2" fill="#020617" stroke="#334155" stroke-width="1"/>
+            <g stroke="#38bdf8" stroke-linecap="butt">
+              <line x1="44" y1="78" x2="44" y2="93" stroke="#e0f2fe" stroke-width="2.6"/>
+              <line x1="39" y1="78" x2="39" y2="93" stroke-width="2.1" opacity="0.82"/>
+              <line x1="49" y1="78" x2="49" y2="93" stroke-width="2.1" opacity="0.82"/>
+              <line x1="34" y1="78" x2="34" y2="93" stroke-width="1.8" opacity="0.46"/>
+              <line x1="54" y1="78" x2="54" y2="93" stroke-width="1.8" opacity="0.46"/>
+              <line x1="29" y1="78" x2="29" y2="93" stroke-width="1.5" opacity="0.18"/>
+              <line x1="59" y1="78" x2="59" y2="93" stroke-width="1.5" opacity="0.18"/>
+              <line x1="21.5" y1="78" x2="21.5" y2="93" stroke-width="1.5" opacity="0.12"/>
+              <line x1="66.5" y1="78" x2="66.5" y2="93" stroke-width="1.5" opacity="0.12"/>
+            </g>
+            <!-- Right plot: Double-slit cos^2(4*alpha)*sinc^2(alpha) modulated by dashed sinc^2(alpha) envelope -->
+            <line x1="84" y1="94" x2="304" y2="94" stroke="#475569" stroke-width="1"/>
+            <line x1="194" y1="18" x2="194" y2="98" stroke="#334155" stroke-width="1" stroke-dasharray="3 3"/>
+            <!-- Single-slit sinc^2(alpha) diffraction envelope -->
+            <polyline fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="3.5 2.5" opacity="0.85"
+              points="89.5,92.2 99,91.7 118,94 133.2,90.2 137,87.7 148.4,75.9 156,65.6 163.6,54 171.2,42.5 175,37.3 186.4,26.3 194,24 201.6,26.3 213,37.3 216.8,42.5 224.4,54 232,65.6 239.6,75.9 251,87.7 254.8,90.2 270,94 289,91.7 298.5,92.2"/>
+            <!-- Double-slit irradiance area & curve (with suppressed m = +/-4 missing order at x = 118, 270) -->
+            <polygon fill="url(#fd-fill)"
+              points="89.5,94 95.2,92.3 99,91.7 102.8,92.5 108.5,94 118,94 127.5,94 131.3,93 133.2,91.5 135.1,89.5 137,87.7 138.9,86.9 140.8,87.3 142.7,89.9 144.6,92.7 146.5,94 148.4,92.3 150.3,86.9 152.2,79 154.1,70.8 156,65.6 157.9,65.8 159.8,71.7 161.7,81.2 163.6,90.2 165.5,94 167.4,89.6 169.3,77.2 171.2,60.3 173.1,45 175,37.3 176.9,40.5 178.8,53.9 180.7,72.2 182.6,87.8 184.5,94 186.4,87.5 188.3,70.3 190.2,48.6 192.1,30.8 194,24 195.9,30.8 197.8,48.6 199.7,70.3 201.6,87.5 203.5,94 205.4,87.8 207.3,72.2 209.2,53.9 211.1,40.5 213,37.3 214.9,45 216.8,60.3 218.7,77.2 220.6,89.6 222.5,94 224.4,90.2 226.3,81.2 228.2,71.7 230.1,65.8 232,65.6 233.9,70.8 235.8,79 237.7,86.9 239.6,92.3 241.5,94 243.4,92.7 245.3,89.9 247.2,87.3 249.1,86.9 251,87.7 252.9,89.5 254.8,91.5 256.7,93 260.5,94 270,94 279.5,94 285.2,92.5 289,91.7 292.8,92.3 298.5,94"/>
+            <polyline fill="none" stroke="#38bdf8" stroke-width="1.65" stroke-linejoin="round"
+              points="89.5,94 95.2,92.3 99,91.7 102.8,92.5 108.5,94 118,94 127.5,94 131.3,93 133.2,91.5 135.1,89.5 137,87.7 138.9,86.9 140.8,87.3 142.7,89.9 144.6,92.7 146.5,94 148.4,92.3 150.3,86.9 152.2,79 154.1,70.8 156,65.6 157.9,65.8 159.8,71.7 161.7,81.2 163.6,90.2 165.5,94 167.4,89.6 169.3,77.2 171.2,60.3 173.1,45 175,37.3 176.9,40.5 178.8,53.9 180.7,72.2 182.6,87.8 184.5,94 186.4,87.5 188.3,70.3 190.2,48.6 192.1,30.8 194,24 195.9,30.8 197.8,48.6 199.7,70.3 201.6,87.5 203.5,94 205.4,87.8 207.3,72.2 209.2,53.9 211.1,40.5 213,37.3 214.9,45 216.8,60.3 218.7,77.2 220.6,89.6 222.5,94 224.4,90.2 226.3,81.2 228.2,71.7 230.1,65.8 232,65.6 233.9,70.8 235.8,79 237.7,86.9 239.6,92.3 241.5,94 243.4,92.7 245.3,89.9 247.2,87.3 249.1,86.9 251,87.7 252.9,89.5 254.8,91.5 256.7,93 260.5,94 270,94 279.5,94 285.2,92.5 289,91.7 292.8,92.3 298.5,94"/>
+          </svg>
+        </div>
         <span class="badge">Diffraction</span>
         <h2>Fraunhofer Diffraction: Slits &amp; Circular Apertures</h2>
         <p>Far-field 1D irradiance profiles and 2D diffraction patterns for single, double, and multiple slits and circular apertures.</p>
         <span class="card-link">Open widget <span class="arrow" aria-hidden="true">&nearr;</span></span>
       </a>
 
+      <!-- 3. FRESNEL VS. FRAUNHOFER CIRCULAR DIFFRACTION -->
+      <a class="card" target="_blank" rel="noopener" href="Diffraction_Fresnel-vs-Fraunhofer_Poisson-vs-Airy_Babinet.html" data-topic="diffraction">
+        <div class="card-thumb" aria-hidden="true">
+          <svg viewBox="0 0 320 116" focusable="false">
+            <defs>
+              <pattern id="ff-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+              </pattern>
+              <!-- Near-field opaque disk illuminated exterior + dark geometric shadow -->
+              <radialGradient id="ff-fres-field" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#020617"/>
+                <stop offset="56%" stop-color="#020617"/>
+                <stop offset="63%" stop-color="#16a34a" stop-opacity="0.32"/>
+                <stop offset="72%" stop-color="#4ade80" stop-opacity="0.72"/>
+                <stop offset="82%" stop-color="#16a34a" stop-opacity="0.38"/>
+                <stop offset="92%" stop-color="#22c55e" stop-opacity="0.54"/>
+                <stop offset="100%" stop-color="#16a34a" stop-opacity="0.22"/>
+              </radialGradient>
+              <!-- Far-field Fraunhofer Airy central lobe -->
+              <radialGradient id="ff-airy-core" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f0fdf4"/>
+                <stop offset="38%" stop-color="#4ade80"/>
+                <stop offset="78%" stop-color="#16a34a" stop-opacity="0.35"/>
+                <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+              </radialGradient>
+            </defs>
+            <rect width="320" height="116" fill="url(#ff-grid)"/>
+            <line x1="160" y1="10" x2="160" y2="106" stroke="#334155" stroke-width="1.5"/>
+
+            <!-- LEFT HALF: Fresnel Near-Field (Opaque Disk Shadow + Arago-Poisson Bright Spot) -->
+            <circle cx="80" cy="46" r="33" fill="url(#ff-fres-field)" stroke="#334155" stroke-width="1"/>
+            <!-- Geometric shadow boundary r = a1 -->
+            <circle cx="80" cy="46" r="20.5" fill="none" stroke="#e2e8f0" stroke-width="1.1" stroke-dasharray="3.5 2.5" opacity="0.75"/>
+            <!-- Central J0^2 Arago-Poisson spot at r = 0 -->
+            <circle cx="80" cy="46" r="5.2" fill="none" stroke="#4ade80" stroke-width="0.9" opacity="0.45"/>
+            <circle cx="80" cy="46" r="2.3" fill="#f0fdf4"/>
+            <!-- 1D Fresnel cross-section (blue): I_inc baseline, 0.25 I_inc at shadow rim, I_inc Poisson spike -->
+            <line x1="22" y1="104" x2="138" y2="104" stroke="#334155" stroke-width="1"/>
+            <line x1="22" y1="90" x2="138" y2="90" stroke="#64748b" stroke-width="0.9" stroke-dasharray="3 3" opacity="0.65"/>
+            <polyline fill="none" stroke="#3b82f6" stroke-width="1.65" stroke-linejoin="round"
+              points="24,90 34,88.5 41,92 49,89 55.5,84.8 59.5,100.5 64,103.3 74,103.6 77.5,103.5 80,90 82.5,103.5 86,103.6 96,103.3 100.5,100.5 104.5,84.8 111,89 119,92 126,88.5 136,90"/>
+
+            <!-- RIGHT HALF: Fraunhofer Far-Field (Airy Disk + Secondary Rings) -->
+            <circle cx="240" cy="46" r="33" fill="#020617" stroke="#334155" stroke-width="1"/>
+            <circle cx="240" cy="46" r="12.5" fill="url(#ff-airy-core)"/>
+            <circle cx="240" cy="46" r="17.5" fill="none" stroke="#4ade80" stroke-width="1.5" opacity="0.52"/>
+            <circle cx="240" cy="46" r="24.5" fill="none" stroke="#4ade80" stroke-width="1.1" opacity="0.26"/>
+            <!-- 1D Fraunhofer Airy cross-section (red): (2*J1(u)/u)^2 -->
+            <line x1="182" y1="104" x2="298" y2="104" stroke="#334155" stroke-width="1"/>
+            <path d="M 184,104 L 216,104 Q 222.5,101.2 227,104 C 231.5,104 235.5,83 240,83 C 244.5,83 248.5,104 253,104 Q 257.5,101.2 264,104 L 296,104"
+                  fill="none" stroke="#ef4444" stroke-width="1.65" stroke-linejoin="round"/>
+
+            <!-- Compact regime headers -->
+            <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="8.5" font-weight="600">
+              <text x="14" y="16" fill="#93c5fd">Poisson</text>
+              <text x="278" y="16" fill="#fca5a5">Airy</text>
+            </g>
+          </svg>
+        </div>
+        <span class="badge">Diffraction</span>
+        <h2>Fresnel vs. Fraunhofer Circular Diffraction</h2>
+        <p>Near-field Arago&ndash;Poisson spot, half-period Fresnel zones, lens-focused vs. lensless Airy disk, and Babinet&rsquo;s principle.</p>
+        <span class="card-link">Open widget <span class="arrow" aria-hidden="true">&nearr;</span></span>
+      </a>
+
+      <!-- 4. GAUSSIAN BEAM PARAMETERS & PROPAGATION -->
       <a class="card" target="_blank" rel="noopener" href="Gaussian-beam_Parameters_Propagation.html" data-topic="gaussian">
+        <div class="card-thumb" aria-hidden="true">
+          <svg viewBox="0 0 320 116" focusable="false">
+            <defs>
+              <pattern id="gb-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+              </pattern>
+              <linearGradient id="gb-beam" x1="20" y1="0" x2="300" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#22c55e" stop-opacity="0.10"/>
+                <stop offset="32%" stop-color="#22c55e" stop-opacity="0.24"/>
+                <stop offset="50%" stop-color="#4ade80" stop-opacity="0.42"/>
+                <stop offset="68%" stop-color="#22c55e" stop-opacity="0.24"/>
+                <stop offset="100%" stop-color="#22c55e" stop-opacity="0.10"/>
+              </linearGradient>
+            </defs>
+            <rect width="320" height="116" fill="url(#gb-grid)"/>
+            <!-- Optical axis and far-field divergence asymptotes +/- (w0 / zR) z -->
+            <line x1="16" y1="58" x2="304" y2="58" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
+            <line x1="20" y1="24.4" x2="300" y2="91.6" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>
+            <line x1="20" y1="91.6" x2="300" y2="24.4" stroke="#64748b" stroke-width="1" stroke-dasharray="3 3" opacity="0.7"/>
+            <!-- Rayleigh range markers z = +/- zR -->
+            <line x1="110" y1="22" x2="110" y2="96" stroke="#475569" stroke-width="1" stroke-dasharray="2.5 2.5"/>
+            <line x1="210" y1="22" x2="210" y2="96" stroke="#475569" stroke-width="1" stroke-dasharray="2.5 2.5"/>
+            <!-- Hyperbolic TEM00 beam fill w(z) = w0 * (1 + (z/zR)^2)^(1/2) -->
+            <path d="M 20,22.3 L 40,26.8 L 60,31.2 L 85,36.4 L 110,41.0 L 135,44.6 L 160,46.0 L 185,44.6 L 210,41.0 L 235,36.4 L 260,31.2 L 280,26.8 L 300,22.3
+                     L 300,93.7 L 280,89.2 L 260,84.8 L 235,79.6 L 210,75.0 L 185,71.4 L 160,70.0 L 135,71.4 L 110,75.0 L 85,79.6 L 60,84.8 L 40,89.2 L 20,93.7 Z"
+                  fill="url(#gb-beam)"/>
+            <!-- Spherical wavefronts R(z) (planar at z = 0, maximum curvature at z = +/- zR) -->
+            <g fill="none" stroke="#86efac" stroke-width="1.15" opacity="0.75">
+              <path d="M 62,31.6 Q 71,58 62,84.4"/>
+              <path d="M 110,41.0 Q 116.5,58 110,75.0"/>
+              <path d="M 136,44.7 Q 139.2,58 136,71.3"/>
+              <line x1="160" y1="46.0" x2="160" y2="70.0" stroke="#dcfce7" stroke-width="1.4"/>
+              <path d="M 184,44.7 Q 180.8,58 184,71.3"/>
+              <path d="M 210,41.0 Q 203.5,58 210,75.0"/>
+              <path d="M 258,31.6 Q 249,58 258,84.4"/>
+            </g>
+            <!-- Upper & lower 1/e^2 caustic contours -->
+            <polyline fill="none" stroke="#22c55e" stroke-width="1.8"
+              points="20,22.3 40,26.8 60,31.2 85,36.4 110,41.0 135,44.6 160,46.0 185,44.6 210,41.0 235,36.4 260,31.2 280,26.8 300,22.3"/>
+            <polyline fill="none" stroke="#22c55e" stroke-width="1.8"
+              points="20,93.7 40,89.2 60,84.8 85,79.6 110,75.0 135,71.4 160,70.0 185,71.4 210,75.0 235,79.6 260,84.8 280,89.2 300,93.7"/>
+            <!-- Waist & Rayleigh range labels -->
+            <g fill="#cbd5e1" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9.5" text-anchor="middle">
+              <text x="110" y="107">&minus;<tspan font-style="italic">z</tspan><tspan dy="2" font-size="7.2">R</tspan></text>
+              <text x="160" y="39">2<tspan font-style="italic">w</tspan><tspan dy="2" font-size="7.2">0</tspan></text>
+              <text x="210" y="107">+<tspan font-style="italic">z</tspan><tspan dy="2" font-size="7.2">R</tspan></text>
+            </g>
+          </svg>
+        </div>
         <span class="badge">Gaussian Beams</span>
         <h2>Gaussian Beam Parameters &amp; Propagation</h2>
         <p>Beam waist, Rayleigh range, wavefront curvature, far-field divergence, and axial propagation of fundamental TEM<sub>00</sub> beams.</p>
         <span class="card-link">Open widget <span class="arrow" aria-hidden="true">&nearr;</span></span>
       </a>
 
+      <!-- 5. GAUSSIAN BEAM RAZOR-BLADE PROFILING -->
       <a class="card" target="_blank" rel="noopener" href="Gaussian-beam_Razor-blade-profiling.html" data-topic="gaussian">
+        <div class="card-thumb" aria-hidden="true">
+          <svg viewBox="0 0 320 116" focusable="false">
+            <defs>
+              <pattern id="rb-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+              </pattern>
+              <radialGradient id="rb-spot" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stop-color="#f0fdf4"/>
+                <stop offset="28%" stop-color="#4ade80"/>
+                <stop offset="62%" stop-color="#16a34a" stop-opacity="0.55"/>
+                <stop offset="100%" stop-color="#020617" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="rb-blade" x1="18" y1="0" x2="64" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#475569"/>
+                <stop offset="86%" stop-color="#64748b"/>
+                <stop offset="100%" stop-color="#e2e8f0"/>
+              </linearGradient>
+            </defs>
+            <rect width="320" height="116" fill="url(#rb-grid)"/>
+            <!-- Left: 2D TEM00 Gaussian laser spot partially occluded by beveled razor blade -->
+            <circle cx="64" cy="58" r="35" fill="#020617" stroke="#334155" stroke-width="1"/>
+            <circle cx="64" cy="58" r="31" fill="url(#rb-spot)"/>
+            <circle cx="64" cy="58" r="19" fill="none" stroke="#86efac" stroke-width="1" stroke-dasharray="3 2.5" opacity="0.65"/>
+            <!-- Razor blade silhouette occluding left half up to x = 64 -->
+            <path d="M 18,23 L 60,23 L 64,26 L 64,90 L 60,93 L 18,93 Z" fill="url(#rb-blade)" stroke="#94a3b8" stroke-width="1"/>
+            <line x1="60" y1="23.5" x2="60" y2="92.5" stroke="#cbd5e1" stroke-width="0.9"/>
+            <rect x="27" y="52" width="21" height="12" rx="4" fill="#0f172a" stroke="#334155" stroke-width="1"/>
+
+            <!-- Right: Transmitted power P(x) = 0.5*erfc(...) S-curve & -dP/dx Gaussian derivative -->
+            <line x1="124" y1="92" x2="298" y2="92" stroke="#475569" stroke-width="1"/>
+            <line x1="124" y1="26" x2="124" y2="92" stroke="#475569" stroke-width="1"/>
+            <line x1="210" y1="22" x2="210" y2="96" stroke="#94a3b8" stroke-width="1" stroke-dasharray="3 2.5"/>
+            <!-- -dP/dx Gaussian derivative bell curve -->
+            <path d="M 134,92 C 156,92 166,87.5 178,74 C 190,58 199,40 210,40 C 221,40 230,58 242,74 C 254,87.5 264,92 286,92"
+                  fill="rgba(56,189,248,0.12)" stroke="#38bdf8" stroke-width="1.45" stroke-dasharray="3.5 2.5"/>
+            <!-- P(x)/P0 complementary error-function curve -->
+            <path d="M 126,26 L 148,26.2 C 166,26.8 178,29.5 189,36.5 C 198,42.5 204,50.5 210,59 C 216,67.5 222,75.5 231,81.5 C 242,88.5 254,91.2 272,91.8 L 294,92"
+                  fill="none" stroke="#22c55e" stroke-width="2"/>
+            <circle cx="210" cy="59" r="3.2" fill="#22c55e" stroke="#0f172a" stroke-width="1.2"/>
+            <!-- Curve labels -->
+            <g font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9">
+              <text x="132" y="21" fill="#86efac"><tspan font-style="italic">P</tspan>(<tspan font-style="italic">x</tspan>)</text>
+              <text x="234" y="38" fill="#7dd3fc">&minus;d<tspan font-style="italic">P</tspan>/d<tspan font-style="italic">x</tspan></text>
+            </g>
+          </svg>
+        </div>
         <span class="badge">Gaussian Beams</span>
         <h2>Gaussian Beam Razor-Blade Profiling</h2>
         <p>Transverse knife-edge occlusion, error-function power transmission curves, and derivative beam-radius characterization.</p>
         <span class="card-link">Open widget <span class="arrow" aria-hidden="true">&nearr;</span></span>
       </a>
 
+      <!-- 6. GAUSSIAN BEAM SPATIAL FILTERING -->
       <a class="card" target="_blank" rel="noopener" href="Gaussian-beam_Spatial-filtering.html" data-topic="gaussian">
+        <div class="card-thumb" aria-hidden="true">
+          <svg viewBox="0 0 320 116" focusable="false">
+            <defs>
+              <pattern id="sf-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+              </pattern>
+            </defs>
+            <rect width="320" height="116" fill="url(#sf-grid)"/>
+            <line x1="14" y1="58" x2="306" y2="58" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
+
+            <!-- Input perturbed beam (left of lens L1 at x = 102) -->
+            <rect x="16" y="32" width="86" height="52" fill="rgba(34,197,94,0.16)"/>
+            <!-- High-spatial-frequency aberration rays rejected by pinhole jaws at x = 172 -->
+            <g stroke="#fbbf24" stroke-width="1.15" stroke-dasharray="3 2" opacity="0.8">
+              <polyline fill="none" points="18,35 102,29 172,44"/>
+              <polyline fill="none" points="18,81 102,87 172,72"/>
+              <polyline fill="none" points="18,47 102,38 172,70"/>
+              <polyline fill="none" points="18,69 102,78 172,46"/>
+            </g>
+            <!-- Fundamental TEM00 core focused cleanly through pinhole (x = 172) and re-collimated by L2 (x = 238) -->
+            <polygon points="102,32 172,55.5 172,60.5 102,84" fill="rgba(34,197,94,0.26)"/>
+            <polygon points="172,55.5 238,34 238,82 172,60.5" fill="rgba(74,222,128,0.28)"/>
+            <rect x="238" y="34" width="66" height="48" fill="rgba(74,222,128,0.22)"/>
+            <line x1="102" y1="32" x2="172" y2="55.5" stroke="#22c55e" stroke-width="1.3"/>
+            <line x1="102" y1="84" x2="172" y2="60.5" stroke="#22c55e" stroke-width="1.3"/>
+            <line x1="172" y1="55.5" x2="238" y2="34" stroke="#4ade80" stroke-width="1.4"/>
+            <line x1="172" y1="60.5" x2="238" y2="82" stroke="#4ade80" stroke-width="1.4"/>
+            <line x1="238" y1="34" x2="304" y2="34" stroke="#4ade80" stroke-width="1.4"/>
+            <line x1="238" y1="82" x2="304" y2="82" stroke="#4ade80" stroke-width="1.4"/>
+
+            <!-- Transverse irradiance traces: noisy input (left) vs. clean TEM00 output (right) -->
+            <polyline fill="none" stroke="#fde047" stroke-width="1.35" stroke-linejoin="round"
+              points="34,90 36,83 41,79 38,72 52,68 44,63 62,58 46,53 55,47 39,43 43,37 35,33 34,26"/>
+            <path d="M 272,90 C 272,81 275,75 282,69 C 289,63 295,60.5 295,58 C 295,55.5 289,53 282,47 C 275,41 272,35 272,26"
+                  fill="none" stroke="#bbf7d0" stroke-width="1.75"/>
+
+            <!-- Lenses L1, L2 and Fourier-plane pinhole aperture at x = 172 -->
+            <ellipse cx="102" cy="58" rx="5.5" ry="35" fill="rgba(125,211,252,0.22)" stroke="#7dd3fc" stroke-width="1.6"/>
+            <ellipse cx="238" cy="58" rx="5.5" ry="33" fill="rgba(125,211,252,0.22)" stroke="#7dd3fc" stroke-width="1.6"/>
+            <rect x="169.5" y="16" width="5" height="37.5" rx="1" fill="#94a3b8" stroke="#cbd5e1" stroke-width="0.8"/>
+            <rect x="169.5" y="62.5" width="5" height="37.5" rx="1" fill="#94a3b8" stroke="#cbd5e1" stroke-width="0.8"/>
+
+            <!-- Labels -->
+            <g fill="#cbd5e1" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="9" text-anchor="middle">
+              <text x="102" y="106"><tspan font-style="italic">L</tspan><tspan dy="2" font-size="7">1</tspan></text>
+              <text x="172" y="110" font-size="8.5">Pinhole</text>
+              <text x="238" y="106"><tspan font-style="italic">L</tspan><tspan dy="2" font-size="7">2</tspan></text>
+            </g>
+          </svg>
+        </div>
         <span class="badge">Gaussian Beams</span>
         <h2>Gaussian Beam Spatial Filtering</h2>
         <p>Fourier-plane lens focusing, pinhole aperture selection, and transverse profile cleanup of perturbed laser beams.</p>
         <span class="card-link">Open widget <span class="arrow" aria-hidden="true">&nearr;</span></span>
       </a>
 
+      <!-- 7. POLARIZATION COLORS & SPECTRUM-TO-SRGB TUTORIAL -->
       <a class="card" target="_blank" rel="noopener" href="Polarization-Colors_Tutorial_Spectrum-to-sRGB.html" data-topic="polarization">
+        <div class="card-thumb" aria-hidden="true">
+          <svg viewBox="0 0 320 116" focusable="false">
+            <defs>
+              <pattern id="pc-grid" width="20" height="20" patternUnits="userSpaceOnUse">
+                <path d="M 20 0 L 0 0 0 20" fill="none" stroke="rgba(148,163,184,0.08)" stroke-width="1"/>
+              </pattern>
+              <linearGradient id="pc-plate" x1="44" y1="26" x2="68" y2="86" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.55"/>
+                <stop offset="50%" stop-color="#f472b6" stop-opacity="0.65"/>
+                <stop offset="100%" stop-color="#fbbf24" stop-opacity="0.55"/>
+              </linearGradient>
+              <!-- Visible spectrum 380-740 nm mapped across x = 116..240 -->
+              <linearGradient id="pc-spec" x1="116" y1="0" x2="240" y2="0" gradientUnits="userSpaceOnUse">
+                <stop offset="0%" stop-color="#6d28d9"/>
+                <stop offset="19%" stop-color="#2563eb"/>
+                <stop offset="31%" stop-color="#06b6d4"/>
+                <stop offset="44%" stop-color="#16a34a"/>
+                <stop offset="56%" stop-color="#eab308"/>
+                <stop offset="67%" stop-color="#ea580c"/>
+                <stop offset="89%" stop-color="#dc2626"/>
+                <stop offset="100%" stop-color="#991b1b"/>
+              </linearGradient>
+              <!-- Birefringent spectral filtering area T(lambda) = sin^2(pi * 1080 nm / lambda) -->
+              <clipPath id="pc-clip">
+                <path d="M 116,90 L 116,75.9 L 122,52.7 L 128,34.3 L 134,28.0 L 140,33.6 L 146,47.2 L 152,63.0 L 158,77.0 L 164,86.3 L 171.1,90.0 L 178,87.0 L 186,77.6 L 194,65.0 L 202,52.2 L 210,41.3 L 218,33.6 L 226,29.2 L 233.1,28.0 L 240,29.0 L 240,90 Z"/>
+              </clipPath>
+            </defs>
+            <rect width="320" height="116" fill="url(#pc-grid)"/>
+
+            <!-- Left: Crossed polarizers P1, P2 flanking tilted birefringent sample -->
+            <line x1="14" y1="56" x2="104" y2="56" stroke="#64748b" stroke-width="1.2" stroke-dasharray="3 2.5"/>
+            <!-- Polarizer P1 (vertical axis) -->
+            <polygon points="18,32 34,24 34,80 18,88" fill="rgba(30,41,59,0.82)" stroke="#94a3b8" stroke-width="1.2"/>
+            <line x1="26" y1="34" x2="26" y2="78" stroke="#e2e8f0" stroke-width="1.3"/>
+            <!-- Birefringent retarder plate (45 deg fast/slow axes) -->
+            <polygon points="46,32 64,24 64,80 46,88" fill="url(#pc-plate)" stroke="#f8fafc" stroke-width="1.2"/>
+            <line x1="49" y1="74" x2="61" y2="38" stroke="#fef08a" stroke-width="1.1" stroke-dasharray="2.5 2"/>
+            <!-- Analyzer P2 (crossed horizontal axis) -->
+            <polygon points="76,32 92,24 92,80 76,88" fill="rgba(30,41,59,0.82)" stroke="#94a3b8" stroke-width="1.2"/>
+            <line x1="78" y1="56" x2="90" y2="50" stroke="#e2e8f0" stroke-width="1.3"/>
+
+            <!-- Center: Filtered visible spectrum (540 nm green extinguished; violet-blue + red transmitted) -->
+            <rect x="116" y="26" width="124" height="64" fill="url(#pc-spec)" opacity="0.16"/>
+            <rect x="116" y="26" width="124" height="64" fill="url(#pc-spec)" clip-path="url(#pc-clip)" opacity="0.92"/>
+            <line x1="114" y1="90" x2="242" y2="90" stroke="#64748b" stroke-width="1.1"/>
+            <polyline fill="none" stroke="#f8fafc" stroke-width="1.65" stroke-linejoin="round"
+              points="116,75.9 122,52.7 128,34.3 134,28.0 140,33.6 146,47.2 152,63.0 158,77.0 164,86.3 171.1,90.0 178,87.0 186,77.6 194,65.0 202,52.2 210,41.3 218,33.6 226,29.2 233.1,28.0 240,29.0"/>
+
+            <!-- Right: CIE XYZ integration arrow -> rendered sRGB interference color swatch -->
+            <line x1="247" y1="58" x2="260" y2="58" stroke="#94a3b8" stroke-width="1.4"/>
+            <polyline fill="none" stroke="#94a3b8" stroke-width="1.4" points="256,54.5 260.5,58 256,61.5"/>
+            <rect x="266" y="34" width="38" height="46" rx="6" fill="#ff35a9" stroke="#f8fafc" stroke-width="1.3"/>
+
+            <!-- Labels -->
+            <g fill="#cbd5e1" font-family="system-ui, -apple-system, 'Segoe UI', sans-serif" font-size="8.8" text-anchor="middle">
+              <text x="26" y="103"><tspan font-style="italic">P</tspan><tspan dy="2" font-size="6.8">1</tspan></text>
+              <text x="55" y="103">&Delta;<tspan font-style="italic">n&middot;d</tspan></text>
+              <text x="84" y="103"><tspan font-style="italic">P</tspan><tspan dy="2" font-size="6.8">2</tspan></text>
+              <text x="178" y="104"><tspan font-style="italic">I</tspan>(&lambda;)</text>
+              <text x="285" y="95" font-family="ui-monospace, 'Cascadia Code', Consolas, monospace" font-size="8.5">sRGB</text>
+            </g>
+          </svg>
+        </div>
         <span class="badge">Polarization &amp; Color</span>
         <h2>Polarization Colors &amp; Spectrum-to-sRGB Tutorial</h2>
         <p>Birefringent interference spectra, CIE XYZ tristimulus integration, and linear/gamma-encoded sRGB color rendering.</p>
@@ -289,9 +708,21 @@
       <!--
       TEMPLATE FOR ADDITIONAL WIDGETS
       Supported data-topic presets: "spectroscopy" | "diffraction" | "gaussian" | "polarization"
-      (Omitting data-topic or using a custom name automatically falls back to neutral slate styling.)
+      (Omitting data-topic or using a custom name automatically falls back to neutral slate styling.
+       The .card-thumb block is optional; give any <defs> IDs a unique prefix per card.)
 
       <a class="card" target="_blank" rel="noopener" href="New-Widget-Filename.html" data-topic="geometrical">
+        <div class="card-thumb" aria-hidden="true">
+          <svg viewBox="0 0 320 116" focusable="false">
+            <line x1="20" y1="58" x2="300" y2="58" stroke="#475569" stroke-width="1" stroke-dasharray="4 3"/>
+            <line x1="30" y1="34" x2="140" y2="34" stroke="#38bdf8" stroke-width="1.5"/>
+            <line x1="30" y1="82" x2="140" y2="82" stroke="#38bdf8" stroke-width="1.5"/>
+            <line x1="140" y1="34" x2="250" y2="58" stroke="#38bdf8" stroke-width="1.5"/>
+            <line x1="140" y1="82" x2="250" y2="58" stroke="#38bdf8" stroke-width="1.5"/>
+            <ellipse cx="140" cy="58" rx="6" ry="34" fill="rgba(125,211,252,0.22)" stroke="#7dd3fc" stroke-width="1.6"/>
+            <circle cx="250" cy="58" r="2.8" fill="#f8fafc"/>
+          </svg>
+        </div>
         <span class="badge">Geometrical Optics</span>
         <h2>Widget Title</h2>
         <p>Concise one-sentence technical description of the physical model and interactive controls.</p>
