@@ -1139,8 +1139,8 @@
                         <label for="illum-select" title="Incident white-light spectral power distribution I₀(λ) entering the first linear polarizer.">Illumination Source <i>I</i><sub>0</sub>(<i>&lambda;</i>)</label>
                     </div>
                     <select id="illum-select">
-                        <option value="led" selected>White LED Light Pad (450 nm Pump + Phosphor &mdash; Lab)</option>
-                        <option value="halogen">Incandescent Halogen Bulb (3050 K &mdash; Slepkov Figs. 4 &amp; 5)</option>
+                        <option value="led" selected>White LED Light Pad (450 nm Pump + Phosphor Model &mdash; Lab)</option>
+                        <option value="halogen">Incandescent Halogen Bulb (3050 K Model &mdash; Slepkov Figs. 4 &amp; 5)</option>
                         <option value="d65">CIE Standard Illuminant D65 (6500 K Daylight / LCD)</option>
                         <option value="equal">Equal-Energy Flat Spectrum E(&lambda;) = 1 (Ideal Reference)</option>
                     </select>
@@ -1330,7 +1330,7 @@
                 </div>
 
                 <div class="checkbox-group">
-                    <label class="checkbox-row" title="Models cumulative polarization contrast loss (~5.5% per adhesive interface) that washes 12-layer tape stacks out to dull gray (Slepkov Paper 1, Fig. 5c).">
+                    <label class="checkbox-row" title="Empirical depolarization model (~5.5% contrast loss per adhesive interface) reproducing the multi-layer washout to dull gray observed qualitatively in Slepkov Paper 1, Fig. 5c.">
                         <input type="checkbox" id="chk-scattering" checked>
                         <span>Include Multi-Layer Adhesive Scattering Depolarization</span>
                     </label>
@@ -1341,7 +1341,7 @@
                 </div>
 
                 <div class="btn-row" style="margin-top: 9px;">
-                    <button type="button" class="preset-btn" onclick="loadSlepkovPreset('fig7')" title="Configure Slepkov Paper 1, Fig. 7: Dark blue (B under A) vs. warm orange (B on top of A) at φ_ana = 30°">Preset: Fig. 7 (Blue vs. Orange)</button>
+                    <button type="button" class="preset-btn" onclick="loadSlepkovPreset('fig7')" title="Representative Jones-model reconstruction of Slepkov Paper 1, Fig. 7 (dark blue B→A vs. warm orange A→B at φ_ana = 30°; Slepkov did not tabulate Γ_B or θ_B for his gift-wrap tape).">Preset: Fig. 7 (Blue vs. Orange)</button>
                     <button type="button" class="preset-btn" onclick="loadSlepkovPreset('fig8')" title="Configure Slepkov Paper 1, Fig. 8: 21-zone A ± B orthogonal subtraction diamond">Preset: Fig. 8 (A&plusmn;B Grid)</button>
                 </div>
 
@@ -1366,7 +1366,7 @@
                         <option value="scotch371_n2_cg">Preset: 2-Layer Scotch 371 Closed Gate (LED Light Pad, Cyan)</option>
                         <option value="scotch371_n2_og">Preset: 2-Layer Scotch 371 Open Gate (LED Pad, Ruddy Brown)</option>
                         <option value="scotch3650_n1_cg">Preset: 1-Layer Scotch 3650 Closed Gate (1st-Order Magenta)</option>
-                        <option value="led_pad_raw">Reference: Bare White LED Light Pad Spectrum</option>
+                        <option value="led_pad_raw">Model Reference: White LED Light Pad SPD</option>
                         <option value="uploaded">Custom Uploaded / Pasted Experimental Spectrum</option>
                     </select>
                 </div>
@@ -1715,7 +1715,7 @@
             <p><b>Why Stacking &ldquo;Too Many&rdquo; Layers Dulls the Colors&mdash;And How Many Is &ldquo;Too Many&rdquo;?</b> As <span class="math-inline"><i>N</i></span> increases, colors do not stay permanently vivid; instead, they progress from deep, saturated hues into soft pastels and eventually fade into a dull, whitish-gray neutral. Two distinct physical mechanisms drive this washout [1]:</p>
             <ul>
                 <li><b>High-Order Spectral Crowding &amp; Cone Averaging (&ldquo;High-Order White&rdquo;):</b> Color saturation is governed by the retardance order <span class="math-inline"><i>m</i> &approx; &Gamma;<sub><i>N</i></sub> / (550 nm)</span>. In the <b>1st and 2nd orders</b> (<span class="math-inline">&Gamma;<sub><i>N</i></sub> &approx; 250&ndash;1,100</span> nm), the polarization gate produces only <i>one</i> broad rejection notch and passband across the <span class="math-inline">400&ndash;700</span> nm visible window, producing bold, high-chroma colors. In the <b>3rd and 4th orders</b> (<span class="math-inline">&Gamma;<sub><i>N</i></sub> &approx; 1,100&ndash;2,200</span> nm), two to three cycles squeeze into the visible band, diluting hues into lighter pastels (pinks, tans, and pale greens/teals). Beyond the <b>5th to 6th order (<span class="math-inline">&Gamma;<sub><i>N</i></sub> &gtrsim; 2,800&ndash;3,300</span> nm)</b>, adjacent transmittance peaks crowd closer together than <span class="math-inline">&Delta;<i>&lambda;</i><sub>peak</sub> &approx; <i>&lambda;</i><sup>2</sup>/&Gamma;<sub><i>N</i></sub> &lesssim; 90&ndash;100</span> nm, packing <span class="math-inline">4&ndash;5+</span> full oscillations into the visible spectrum. Even though a spectrometer still resolves deep fringes (Figure 3B), the human eye&rsquo;s broad cone sensitivity curves&mdash;quantified by the CIE <span class="math-inline"><i>x&#772;</i>(<i>&lambda;</i>)</span>, <span class="math-inline"><i>y&#772;</i>(<i>&lambda;</i>)</span>, and <span class="math-inline"><i>z&#772;</i>(<i>&lambda;</i>)</span> functions (<span class="math-inline">~80&ndash;110</span> nm wide)&mdash;average across multiple peaks and troughs at once, collapsing the perceived color back toward the lamp&rsquo;s white point even in an ideal, lossless film.</li>
-                <li><b>Cumulative Adhesive-Interface Depolarization:</b> In sticky household tapes, every added polymer&ndash;adhesive interface introduces microscopic refractive-index irregularities and micro-bubbles that scatter and randomly depolarize <span class="math-inline">~5&ndash;6%</span> of the light (and attenuate <span class="math-inline">~1&ndash;2%</span>). Over many layers, this unpolarized background flattens peak-to-trough fringe contrast and dims pure &ldquo;high-order white&rdquo; into a cloudy <b>neutral gray</b> (which you can isolate by toggling <i>Include Multi-Layer Adhesive Scattering Depolarization</i> in Stage 3).</li>
+                <li><b>Cumulative Adhesive-Interface Depolarization:</b> In sticky household tapes, every added polymer&ndash;adhesive interface introduces microscopic refractive-index irregularities and micro-bubbles that scatter and partially depolarize the beam (modeled empirically here at <span class="math-inline">~5.5%</span> depolarization and <span class="math-inline">~1.4%</span> attenuation per adhesive interface). Over many layers, this unpolarized background flattens peak-to-trough fringe contrast and dims pure &ldquo;high-order white&rdquo; into a cloudy <b>neutral gray</b> (which you can isolate by toggling <i>Include Multi-Layer Adhesive Scattering Depolarization</i> in Stage 3).</li>
             </ul>
             <p>Because spectral crowding depends on <b>total retardance <span class="math-inline">&Gamma;<sub><i>N</i></sub> = <i>N</i>&Gamma;<sub>1</sub></span></b> rather than layer count <span class="math-inline"><i>N</i></span> alone, how many layers is &ldquo;too many&rdquo; depends strongly on which film in Table 1 you stack:</p>
             <ul>
@@ -1817,7 +1817,7 @@
             <h3>3. Oblique Viewing Tilt, Thin-Film Etalon FSR, Colorimetry Standards &amp; Model Scope</h3>
             <ul>
                 <li><b>Co-Propagating Waveplate Path vs. Round-Trip Fabry&ndash;P&eacute;rot Etalon OPD:</b> By Snell's law (<span class="math-inline">sin <i>&alpha;</i><sub>tilt</sub> = <i>n</i><sub>0</sub> sin <i>&theta;</i><sub>int</sub></span>), tilting a film by external angle <span class="math-inline"><i>&alpha;</i><sub>tilt</sub></span> <i>lengthens</i> the single-pass geometric path <span class="math-inline"><i>d</i><sub>eff</sub> = <i>N d</i><sub>1</sub> / cos <i>&theta;</i><sub>int</sub></span> (increasing birefringent retardance <span class="math-inline">&Gamma;<sub>eff</sub> = <i>d</i><sub>eff</sub>&Delta;<i>n</i></span> in Slepkov's isotropic-index path model, which neglects the secondary azimuthal variation of extraordinary index with tilt plane), whereas the two-beam thin-film Fabry&ndash;P&eacute;rot round-trip optical path difference <span class="math-inline">&Delta;<sub>FP</sub> = 2 <i>n</i><sub>0</sub> (<i>N d</i><sub>1</sub>) cos <i>&theta;</i><sub>int</sub></span> (Airy half-phase <span class="math-inline"><i>&phi;</i><sub>FP</sub> = &pi;&Delta;<sub>FP</sub>/<i>&lambda;</i></span>) <i>decreases</i> slightly with tilt, giving free spectral range <span class="math-inline">&Delta;<i>&lambda;</i><sub>FSR</sub> &approx; <i>&lambda;</i><sub>0</sub><sup>2</sup> / [2 <i>n</i><sub>0</sub> <i>N d</i><sub>1</sub> cos <i>&theta;</i><sub>int</sub>]</span> [1, 2].</li>
-                <li><b>IEC 61966-2-1 sRGB, CIEDE2000 &amp; Empirical Phenomenology:</b> Stage 4 integrates 1 nm CIE 1931 <span class="math-inline">2&deg;</span> tristimulus sums [4], maps D65-referenced <span class="math-inline">[<i>X</i>, <i>Y</i>, <i>Z</i>]<sup>T</sup></span> to linear RGB via the 7-decimal IEC 61966-2-1 matrix <span class="math-inline"><b>M</b><sub>sRGB</sub><sup>&minus;1</sup></span> and <span class="math-inline"><i>&gamma;</i> = 2.4</span> OETF [5], and evaluates perceptual color differences using Sharma, Wu &amp; Dalal's <b>CIEDE2000</b> (<span class="math-inline">&Delta;<i>E</i><sub>00</sub></span>) formula [7]. Lamp white-point adaptation in Stages 2&ndash;4 uses diagonal von Kries scaling <span class="math-inline">(<i>X</i>/<i>X<sub>w</sub></i>)<i>X</i><sub>D65</sub></span>, while the 3-Gaussian White LED SPD, exponential multi-layer adhesive scattering/loss coefficients, and damped Airy fringe visibility are representative empirical models rather than fixed universal constants.</li>
+                <li><b>IEC 61966-2-1 sRGB, CIEDE2000 &amp; Empirical Phenomenology:</b> Stage 4 integrates 1 nm CIE 1931 <span class="math-inline">2&deg;</span> tristimulus sums [4], maps D65-referenced <span class="math-inline">[<i>X</i>, <i>Y</i>, <i>Z</i>]<sup>T</sup></span> to linear RGB via the 7-decimal IEC 61966-2-1 matrix <span class="math-inline"><b>M</b><sub>sRGB</sub><sup>&minus;1</sup></span> and <span class="math-inline"><i>&gamma;</i> = 2.4</span> OETF [5], and evaluates perceptual color differences using Sharma, Wu &amp; Dalal's <b>CIEDE2000</b> (<span class="math-inline">&Delta;<i>E</i><sub>00</sub></span>) formula [7]. Lamp white-point adaptation in Stages 2&ndash;4 uses diagonal von Kries scaling <span class="math-inline">(<i>X</i>/<i>X<sub>w</sub></i>)<i>X</i><sub>D65</sub></span>, while the 3-Gaussian White LED SPD, 3050 K Planckian halogen SPD, exponential multi-layer adhesive scattering/loss coefficients, damped Airy fringe visibility, and secondary-film parameters in the Fig. 7 preset are representative physical models rather than tabulated constants.</li>
             </ul>
 
             <div class="references">
@@ -5012,7 +5012,7 @@
 
         } else if (mode === 'shimmer') {
             // --- MODULE 2: SLEPKOV FIG. 6 KINETIC POLAGE SHIMMER VS. OBSERVATION ANGLE ---
-            drawRichText(ctx, [`Kinetic Polage Shimmer vs. Viewing Angle \u03B1 (Slepkov Paper 1, Fig. 6 \u2014 Click Panel to Set Tilt)`], 20, 24, { size: 12.5, bold: true, color: '#e2e8f0' });
+            drawRichText(ctx, [`Kinetic Polage Shimmer vs. Viewing Angle \u03B1 (after Slepkov Paper 1, Fig. 6 \u2014 Click Panel)`], 20, 24, { size: 12.5, bold: true, color: '#e2e8f0' });
 
             const tiltSet = [0, 18, 30, 42, 52, 62];
             const pW = 138, pH = 152, gapX = 12, gapY = 26;
@@ -5118,7 +5118,7 @@
             const gammaA = params.gamma1_nm * params.pathInfo.pathFactor;
             const gammaB = params.filmB.d_um * 1000.0 * params.filmB.deltaN * pathB;
 
-            drawRichText(ctx, [`Non-Commutative Layer Ordering: R`, { t: 'A', sub: true }, `R`, { t: 'B', sub: true }, ` \u2260 R`, { t: 'B', sub: true }, `R`, { t: 'A', sub: true }, ` (Slepkov Paper 1, Fig. 7)`], 20, 24, { size: 12.5, bold: true, color: '#e2e8f0' });
+            drawRichText(ctx, [`Non-Commutative Layer Ordering: R`, { t: 'A', sub: true }, `R`, { t: 'B', sub: true }, ` \u2260 R`, { t: 'B', sub: true }, `R`, { t: 'A', sub: true }, ` (after Slepkov Paper 1, Fig. 7)`], 20, 24, { size: 12.5, bold: true, color: '#e2e8f0' });
 
             const bx = 22, by = 46, bw = 420, bh = 250;
             const surrCss = computeSimulatedSwatchCSS(
@@ -5799,7 +5799,7 @@
                 rawSim.set(LED_PAD_1NM);
                 sourceSPD1nm = LED_PAD_1NM;
                 refWhiteSumY = computeLEDWhiteSumY();
-                label = 'Reference: Bare White LED Light Pad Spectrum';
+                label = 'Model Reference: White LED Light Pad SPD';
             }
 
             interpRaw = rawSim;
