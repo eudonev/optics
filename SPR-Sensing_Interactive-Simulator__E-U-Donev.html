@@ -424,7 +424,7 @@
             white-space: nowrap;
             overflow: hidden;
             text-overflow: ellipsis;
-            max-width: 175px;
+            max-width: 195px;
         }
         .acc-body {
             padding: 9px 11px 10px 11px;
@@ -468,7 +468,7 @@
             border-bottom: 1px dotted #95a5a6;
         }
         .num-input {
-            width: 84px;
+            width: 90px;
             text-align: right;
             border: 1px solid var(--border);
             border-radius: 4px;
@@ -1818,7 +1818,7 @@
                    20.0 deg C from refractiveindex.info:
                      * Dry Air   : Ciddor (1996), n(632.8 nm) = 1.00028
                      * DI Water  : Daimon & Masumura (2007) at 20.0 deg C,
-                                   n(632.8 nm) = 1.33211 (rounded display 1.3321)
+                                   n(632.8 nm) = 1.33211
                      * Ethanol   : Rheims et al. (1997) at 20 deg C,
                                    n(632.8 nm) = 1.36042
                  - Composite aqueous solutions (1x PBS buffer = H2O + 0.0024 RIU;
@@ -1828,7 +1828,7 @@
             <details class="ctrl-accordion" id="acc-sec-3" open>
                 <summary title="Click to toggle Baseline and Sample bulk microfluidic refractive indices.">
                     <span class="acc-title">3. Dielectric Fluids</span>
-                    <span class="acc-summary" id="sum-sec-3">Air &rarr; Water (1.3321)</span>
+                    <span class="acc-summary" id="sum-sec-3">Air &rarr; Water (1.33211)</span>
                 </summary>
                 <div class="acc-body">
                     <div class="control-group" title="Refractive index n_base of the reference fluid filling the microfluidic flow cell for the red Baseline Model reflectance curve.">
@@ -1838,8 +1838,8 @@
                         </div>
                         <select id="base-preset-select" style="margin-bottom: 4px;">
                             <option value="Air" selected>Dry Air @ 20.0 &deg;C (1.00028 @ 632.8 nm)</option>
-                            <option value="Water">Deionized Water @ 20.0 &deg;C (1.3321 @ 632.8 nm)</option>
-                            <option value="PBS">1&times; PBS Buffer @ 20.0 &deg;C (1.3345 @ 632.8 nm)</option>
+                            <option value="Water">Deionized Water @ 20.0 &deg;C (1.33211 @ 632.8 nm)</option>
+                            <option value="PBS">1&times; PBS Buffer @ 20.0 &deg;C (1.33451 @ 632.8 nm)</option>
                             <option value="Custom">Custom Baseline Refractive Index</option>
                         </select>
                         <input type="range" id="n-base-range" min="1.00000" max="1.60000" step="0.00001" value="1.00028">
@@ -1848,17 +1848,17 @@
                     <div class="control-group" title="Refractive index n_sample of the bulk sample fluid in the microfluidic flow cell for the blue Sample / TMM Model reflectance curve, intensity sensitivity S_I, and spatial field profile.">
                         <div class="label-row">
                             <label for="sample-preset-select">Sample Fluid (<i>n</i><sub>sample</sub>)</label>
-                            <input type="number" id="n-sample-num" min="1.0000" max="1.6000" step="0.0001" value="1.3321" class="num-input">
+                            <input type="number" id="n-sample-num" min="1.00000" max="1.60000" step="0.00001" value="1.33211" class="num-input">
                         </div>
                         <select id="sample-preset-select" style="margin-bottom: 4px;">
-                            <option value="Water" selected>Deionized Water @ 20.0 &deg;C (1.3321 @ 632.8 nm)</option>
-                            <option value="PBS">1&times; PBS Buffer @ 20.0 &deg;C (1.3345 @ 632.8 nm)</option>
-                            <option value="Glycerol10">10% (w/w) Glycerol @ 20.0 &deg;C (1.3453 @ 632.8 nm)</option>
-                            <option value="Ethanol">Absolute Ethanol @ 20.0 &deg;C (1.3604 @ 632.8 nm)</option>
+                            <option value="Water" selected>Deionized Water @ 20.0 &deg;C (1.33211 @ 632.8 nm)</option>
+                            <option value="PBS">1&times; PBS Buffer @ 20.0 &deg;C (1.33451 @ 632.8 nm)</option>
+                            <option value="Glycerol10">10% (w/w) Glycerol @ 20.0 &deg;C (1.34531 @ 632.8 nm)</option>
+                            <option value="Ethanol">Absolute Ethanol @ 20.0 &deg;C (1.36042 @ 632.8 nm)</option>
                             <option value="Air">Dry Air @ 20.0 &deg;C (1.00028 @ 632.8 nm)</option>
                             <option value="Custom">Custom Sample Refractive Index</option>
                         </select>
-                        <input type="range" id="n-sample-range" min="1.0000" max="1.6000" step="0.0001" value="1.3321">
+                        <input type="range" id="n-sample-range" min="1.00000" max="1.60000" step="0.00001" value="1.33211">
                     </div>
                 </div>
             </details>
@@ -2067,7 +2067,7 @@
                             <label>Floated Levenberg&ndash;Marquardt Parameters</label>
                         </div>
                         <div class="fit-param-grid">
-                            <label class="checkbox-row" title="Float bulk sample refractive index n_sample within [1.0000, 1.6000] RIU.">
+                            <label class="checkbox-row" title="Float bulk sample refractive index n_sample within [1.00000, 1.60000] RIU.">
                                 <input type="checkbox" id="fit-n-sample" checked>
                                 <span>Sample Index (<i>n</i><sub>sample</sub>)</span>
                             </label>
@@ -6551,7 +6551,7 @@
 
         drawRichText(ctx, [
             'Microfluidic Flow Cell (', { t: 'n', i: true }, { t: 'sample', sub: true },
-            ` = ${p.nFluid.toFixed(4)})`
+            ` = ${p.nFluid.toFixed(5)})`
         ], xCenter, chY + chH - 11, { size: 10.2, color: '#93c5fd', align: 'center' });
 
         // 2. Coupling Prism Geometry (Above Prism Base, y <= yBase)
@@ -7453,12 +7453,12 @@
         if (showBaseCurve) {
             legItems.push({
                 color: '#dc2626',
-                tokens: ['Baseline Model (', { t: 'n', i: true }, { t: 'base', sub: true }, ` = ${state.nBase.toFixed(4)})`],
+                tokens: ['Baseline Model (', { t: 'n', i: true }, { t: 'base', sub: true }, ` = ${state.nBase.toFixed(5)})`],
                 dot: false, dash: []
             });
         }
         if (!hasExp) {
-            const sampTokens = ['Sample Model (', { t: 'n', i: true }, { t: 'sample', sub: true }, ` = ${state.nSample.toFixed(4)}`];
+            const sampTokens = ['Sample Model (', { t: 'n', i: true }, { t: 'sample', sub: true }, ` = ${state.nSample.toFixed(5)}`];
             if (state.dBio_nm > 0.0) {
                 sampTokens.push(', ', { t: 'd', i: true }, { t: 'bio', sub: true }, `=${state.dBio_nm.toFixed(1)} nm`);
             }
@@ -7488,7 +7488,7 @@
             }
         }
 
-        const legW = 264, legH = 10 + legItems.length * 17;
+        const legW = 272, legH = 10 + legItems.length * 17;
         const yBotCand = Math.max(padT + 6, mainBot - legH - 8);
         const yTopCand = Math.min(yBotCand, padT + 8);
         const yTopLeft = Math.min(yBotCand, padT + 22);
@@ -8433,7 +8433,7 @@
         DOM.nBaseNum.value           = state.nBase.toFixed(5);
         DOM.nBaseRange.value         = state.nBase;
         DOM.samplePresetSelect.value = state.samplePreset;
-        DOM.nSampleNum.value         = state.nSample.toFixed(4);
+        DOM.nSampleNum.value         = state.nSample.toFixed(5);
         DOM.nSampleRange.value       = state.nSample;
 
         // Drawer 4: Perturbation, Kinetics, Divergence, Noise & Plot Domain
@@ -8502,8 +8502,8 @@
         const bioPart = (state.dBio_nm > 0.0) ? ` + ${state.dBio_nm.toFixed(1)} Bio` : '';
         DOM.accSummaries[1].textContent = `${adhPart} / ${state.d3_nm.toFixed(1)} ${state.activeMat}${bioPart}`;
 
-        const baseShort = (state.basePreset === 'Custom') ? state.nBase.toFixed(4) : state.basePreset;
-        const sampShort = (state.samplePreset === 'Custom') ? state.nSample.toFixed(4) : `${state.samplePreset} (${state.nSample.toFixed(4)})`;
+        const baseShort = (state.basePreset === 'Custom') ? state.nBase.toFixed(5) : state.basePreset;
+        const sampShort = (state.samplePreset === 'Custom') ? state.nSample.toFixed(5) : `${state.samplePreset} (${state.nSample.toFixed(5)})`;
         DOM.accSummaries[2].textContent = `${baseShort} \u2192 ${sampShort}`;
 
         DOM.accSummaries[3].textContent = `\u0394n=${fmtSigned(state.deltaN, 4)} \u2022 ${state.thetaMin.toFixed(0)}\u2013${state.thetaMax.toFixed(0)}\u00B0`;
@@ -9049,7 +9049,7 @@
         invalidatesFit: false,
         onEdited: () => { state.basePreset = 'Custom'; DOM.basePresetSelect.value = 'Custom'; }
     });
-    bindPairedInput(DOM.nSampleRange, DOM.nSampleNum, 'nSample', 1.0000, 1.6000, 4, {
+    bindPairedInput(DOM.nSampleRange, DOM.nSampleNum, 'nSample', 1.00000, 1.60000, 5, {
         onEdited: () => { state.samplePreset = 'Custom'; DOM.samplePresetSelect.value = 'Custom'; }
     });
 
